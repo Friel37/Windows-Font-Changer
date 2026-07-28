@@ -4,6 +4,12 @@
 
 A lightweight desktop app for Windows 10/11 with backup & restore, so you can experiment safely.
 
+## Download
+
+**[Download SysFont.exe](https://github.com/Friel37/SysFont/releases/latest/download/SysFont.exe)** — latest release (Windows 10/11, no install needed)
+
+All versions: [Releases](https://github.com/Friel37/SysFont/releases)
+
 ## Features
 
 - **Elements** — set fonts and sizes for title bars, menus, message boxes, status bar, and desktop icon labels
