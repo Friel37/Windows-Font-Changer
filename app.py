@@ -25,7 +25,7 @@ ctk.set_appearance_mode("Light")
 ctk.set_default_color_theme(str(THEME_PATH))
 
 # Palette helpers — (light, dark)
-ACCENT = ("#0f766e", "#14b8a6")
+ACCENT = ("#ff7675", "#ff7675")
 MUTED = ("#6b7280", "#9ca3af")
 LINE = ("#dde1e6", "#2c3238")
 SIDEBAR = ("#ffffff", "#1a1d21")
@@ -216,9 +216,9 @@ class FontCombo(ctk.CTkFrame):
 
             appearance = ctk.get_appearance_mode()
             if appearance == "Light":
-                bg, fg, sel_bg, sel_fg, border = "#ffffff", "#111827", "#0f766e", "#ffffff", "#dde1e6"
+                bg, fg, sel_bg, sel_fg, border = "#ffffff", "#111827", "#ff7675", "#1e272e", "#dde1e6"
             else:
-                bg, fg, sel_bg, sel_fg, border = "#1a1d21", "#e5e7eb", "#14b8a6", "#042f2e", "#2c3238"
+                bg, fg, sel_bg, sel_fg, border = "#1a1d21", "#e5e7eb", "#ff7675", "#1e272e", "#2c3238"
 
             frame = tk.Frame(
                 self._popup, bd=0, relief="flat", bg=bg,
