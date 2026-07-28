@@ -307,6 +307,7 @@ class FontApp(ctk.CTk):
         self.title("SysFont")
         self.geometry("1080x720")
         self.minsize(960, 640)
+        self.after(250, self._apply_window_icon)
 
         self.fonts = fs.list_installed_fonts()
         self.element_vars: dict[str, dict] = {}
@@ -323,6 +324,15 @@ class FontApp(ctk.CTk):
             fs.ensure_original_backup()
             self._refresh_backup_status()
         except OSError:
+            pass
+
+    def _apply_window_icon(self) -> None:
+        icon = _resource_path("sysfont.ico")
+        if not icon.exists():
+            return
+        try:
+            self.iconbitmap(str(icon))
+        except tk.TclError:
             pass
 
     # ── shell ──────────────────────────────────────────────────────────

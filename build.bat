@@ -11,8 +11,10 @@ py -m PyInstaller --noconfirm --clean ^
   --name SysFont ^
   --windowed ^
   --onefile ^
+  --icon "sysfont.ico" ^
   --collect-all customtkinter ^
   --add-data "theme.json;." ^
+  --add-data "sysfont.ico;." ^
   main.py
 
 if errorlevel 1 (
