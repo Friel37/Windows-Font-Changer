@@ -4,11 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Google tag (gtag.js) -->
+  <!-- Google tag (gtag.js) with Consent Mode v2: analytics storage stays denied until the visitor accepts. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-X6SQ55V3T5"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+      wait_for_update: 500
+    });
     gtag('js', new Date());
     gtag('config', 'G-X6SQ55V3T5');
   </script>
@@ -43,6 +50,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="consent.js" defer></script>
 
   <script type="application/ld+json">
   {
@@ -830,9 +838,17 @@
     </div>
 
     <div class="container footer-bottom">
-      <p>© 2026 Windows Font Changer · Free and open source under the <a href="https://opensource.org/license/mit">MIT License</a>.</p>
+      <p>© 2026 Windows Font Changer · Free and open source under the <a href="https://opensource.org/license/mit">MIT License</a> · <button class="link-button" type="button" data-consent-open>Privacy choices</button></p>
       <p>Windows is a trademark of Microsoft Corporation. Windows Font Changer is an independent open-source project and is not affiliated with or endorsed by Microsoft.</p>
     </div>
   </footer>
+
+  <aside class="consent" id="consent" aria-label="Analytics consent" hidden>
+    <p class="consent-text">We use Google Analytics to count visits and see which pages are useful. No ads, no cross-site tracking.</p>
+    <div class="consent-actions">
+      <button class="btn btn-primary" type="button" data-consent="granted">Accept</button>
+      <button class="btn btn-secondary" type="button" data-consent="denied">Decline</button>
+    </div>
+  </aside>
 </body>
 </html>

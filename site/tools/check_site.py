@@ -183,25 +183,39 @@ def main() -> int:
         check(q["name"] == visible_q, f"FAQ question mismatch: {q['name']!r} vs {visible_q!r}")
         check(q["acceptedAnswer"]["text"] == visible_a, f"FAQ answer mismatch for: {visible_q!r}")
 
-    # The only runtime JavaScript allowed is the Google Analytics (gtag.js) tag;
+    # Runtime JavaScript is limited to the Google Analytics tag and consent.js;
     # everything else must be the JSON-LD data block.
     ga_loader = 0
+    consent_loader = 0
     ga_inline: list[str] = []
     for attrs, body in p.scripts:
         if attrs.get("type") == "application/ld+json":
             continue
         if attrs.get("src"):
-            if attrs.get("src") == f"https://www.googletagmanager.com/gtag/js?id={GA_ID}":
+            src = attrs.get("src")
+            if src == f"https://www.googletagmanager.com/gtag/js?id={GA_ID}":
                 check("async" in attrs, "Google Analytics loader should be async")
                 ga_loader += 1
+            elif src == "consent.js":
+                check("defer" in attrs, "consent.js should be deferred")
+                consent_loader += 1
             else:
-                check(False, f"unexpected external script: {attrs.get('src')}")
+                check(False, f"unexpected external script: {src}")
         else:
             ga_inline.append(body)
     check(ga_loader == 1, f"expected one Google Analytics loader for {GA_ID}, found {ga_loader}")
+    check(consent_loader == 1, f"expected one consent.js loader, found {consent_loader}")
+    gtag_body = ga_inline[0] if len(ga_inline) == 1 else ""
+    check(GA_ID in gtag_body and "gtag('config'" in gtag_body, "missing or malformed gtag config snippet")
+    check("gtag('consent', 'default'" in gtag_body and "analytics_storage: 'denied'" in gtag_body,
+          "gtag must default consent to denied for analytics_storage")
+    check((SITE / "consent.js").exists(), "consent.js is missing")
+    for value in ("granted", "denied"):
+        check(f'data-consent="{value}"' in html, f"consent button for {value} missing")
+    check("data-consent-open" in html, "footer control to reopen the consent banner missing")
     check(
-        len(ga_inline) == 1 and GA_ID in ga_inline[0] and "gtag('config'" in ga_inline[0],
-        "missing or malformed gtag config snippet",
+        bool(re.search(r'<aside\b[^>]*\bid="consent"[^>]*\bhidden\b', html)),
+        "consent banner markup missing or not hidden by default",
     )
 
     # Hidden details text: FAQ answers must not contain tags or markup.
