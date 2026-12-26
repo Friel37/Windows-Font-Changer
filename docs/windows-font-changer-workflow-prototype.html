@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Font Changer · Workflow prototype</title>
+<!-- Throwaway workflow demo. No OS access, dependencies, or persisted state. -->
+<style>
+:root {
+  color-scheme: light dark;
+  --ink: var(--foreground, light-dark(#1b2331,#eef1f8));
+  --quiet: var(--muted-foreground, light-dark(#546073,#afb9cb));
+  --paper: var(--card, light-dark(#fff,#191f2a));
+  --wash: var(--secondary, light-dark(#eef1f7,#242d3b));
+  --line: var(--border, light-dark(#d3dae6,#3d495c));
+  --blue: light-dark(#234faa,#9db8ff);
+  --on-blue: light-dark(#fff,#152144);
+  --tint: light-dark(#e8efff,#273653);
+  --warning-ink: light-dark(#794100,#ffd086);
+  --warning-bg: light-dark(#fff2da,#3b2c18);
+  --radius-app: 10px;
+  --sans: 'Segoe UI', system-ui, sans-serif;
+}
+:root[data-theme=Light], :root[data-theme=Dark] {
+  --ink: light-dark(#1b2331,#eef1f8);
+  --quiet: light-dark(#546073,#afb9cb);
+  --paper: light-dark(#fff,#191f2a);
+  --wash: light-dark(#eef1f7,#242d3b);
+  --line: light-dark(#d3dae6,#3d495c);
+  color: var(--ink);
+}
+:root[data-theme=Light] { color-scheme: light; }
+:root[data-theme=Dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.45 var(--sans); color: var(--ink); }
+button, input, select { color: var(--ink); font: inherit; }
+button, select { cursor: pointer; }
+button, input, select { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 7px 10px; min-height: 34px; }
+button { font-weight: 600; }
+button:hover:not(:disabled) { border-color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+button:disabled { cursor: default; opacity: .55; }
+button.strong { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+button.ghost { background: transparent; border-color: transparent; }
+button.on, .item[aria-current=true], .nav button[aria-current=page] { color: var(--blue); background: var(--tint); }
+/* Text on the transparent surround follows the host even when app surfaces are overridden. */
+.top, .intro, .actionbar, .guide, .demo-note { color: var(--foreground, var(--ink)); }
+:is(.top,.intro,.actionbar,.guide) :is(.muted,small,summary), .demo-note { color: var(--muted-foreground, var(--quiet)); }
+:is(.top,.nav,.actionbar) button.ghost:not([aria-current]) { color: var(--foreground, var(--ink)); }
+:is(.top,.nav,.intro,.actionbar,.guide) :focus-visible { outline-color: var(--foreground, var(--blue)); }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: 24px; letter-spacing: -.035em; line-height: 1.2; }
+h2 { font-size: 19px; letter-spacing: -.02em; line-height: 1.3; }
+h3 { font-size: 14px; }
+small, .muted { font-size: 12px; color: var(--quiet); }
+.kicker { font-size: 10px; line-height: 1.4; letter-spacing: .13em; text-transform: uppercase; font-weight: 700; color: var(--quiet); }
+.flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.glyph { width: 16px; height: 16px; flex: none; vertical-align: middle; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.top { padding: 2px 0 10px; border-bottom: 1px solid var(--line); }
+.identity { gap: 8px; }
+.mark { width: 30px; height: 30px; border-radius: 7px; object-fit: contain; }
+.brand { font-size: 15px; font-weight: 700; }
+.badge { display: inline-flex; align-items: center; border-radius: 5px; background: var(--wash); padding: 2px 6px; font-size: 10px; font-weight: 700; color: var(--quiet); }
+.theme select { min-height: 30px; padding: 3px 5px; }
+.nav { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.nav button { display: flex; align-items: center; gap: 6px; }
+.nav button[aria-current=page] { border-color: transparent; }
+.demo-note { padding: 8px 0 0; }
+.intro { padding: 17px 0 12px; }
+.intro p { margin-top: 4px; }
+.workspace { display: grid; grid-template-columns: minmax(145px, 25%) minmax(0, 1fr); gap: 12px; }
+.panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-app); }
+.rail { padding: 7px; align-self: start; }
+.rail .kicker { display: flex; justify-content: space-between; padding: 5px 7px 8px; }
+.item { width: 100%; border: 1px solid transparent; min-height: 37px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 7px; }
+.item > span:first-child { display: flex; align-items: center; gap: 7px; }
+.item .glyph { width: 14px; height: 14px; }
+.draft { color: var(--blue); font-weight: 650; font-size: 10px; }
+.rail .bulk { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.editor { padding: 13px; }
+.editor > header { margin-bottom: 10px; }
+.editor > header .muted { margin-top: 2px; }
+.controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+.field { display: grid; gap: 3px; align-content: start; min-width: 0; }
+.field > label, .field > span:first-child { font-size: 11px; font-weight: 700; }
+.trigger { width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.trigger .glyph { width: 12px; height: 12px; }
+.picker { margin-top: 8px; padding: 8px; background: var(--wash); border-radius: 7px; }
+.picker[hidden] { display: none; }
+.picker input { width: 100%; }
+.font-list { margin-top: 5px; max-height: 174px; overflow: auto; display: grid; gap: 3px; padding: 3px; }
+.font-list button { text-align: left; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; }
+.compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 13px; }
+.spec { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; }
+.spec.next { border-color: var(--blue); }
+.spec-head { padding: 5px 8px; border-bottom: 1px solid var(--line); background: var(--wash); }
+.spec.next .spec-head { background: var(--tint); }
+.spec-head strong { display: block; overflow-wrap: anywhere; }
+.spec.next .kicker { color: var(--blue); }
+.stage { min-height: 128px; padding: 10px; display: grid; place-items: center; background: var(--wash); }
+.chrome { width: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
+.chrome-head, .chrome-foot { padding: 5px 6px; background: var(--paper); display: flex; align-items: center; gap: 4px; justify-content: space-between; }
+.chrome-head { border-bottom: 1px solid var(--line); }
+.chrome-foot { border-top: 1px solid var(--line); }
+.chrome-head svg { flex: none; width: 11px; height: 11px; }
+.chrome-body { padding: 10px 7px; min-height: 33px; }
+.chrome-name { line-height: 1.13; overflow-wrap: anywhere; }
+.skeleton { display: grid; gap: 5px; }
+.skeleton i { height: 3px; width: 75%; background: var(--line); }
+.skeleton i + i { width: 50%; }
+.menu-demo { padding: 5px; display: grid; gap: 5px; }
+.menu-demo span:first-child { background: var(--tint); border-radius: 3px; }
+.menu-demo span { padding: 2px 3px; }
+.desktop-demo { display: grid; gap: 4px; justify-items: center; text-align: center; }
+.desktop-demo .glyph { width: 26px; height: 26px; color: var(--blue); }
+.editor-footer { margin-top: 7px; }
+.editor-actions { padding-top: 9px; }
+.actionbar { margin-top: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.actionbar strong { display: block; }
+.actionbar small { display: block; overflow-wrap: anywhere; }
+.notice { padding: 9px 10px; border-radius: 7px; background: var(--wash); }
+.notice.warning { background: var(--warning-bg); color: var(--warning-ink); }
+.stack { display: grid; gap: 9px; }
+.recovery { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.recovery .panel { padding: 12px; }
+.recovery label { display: flex; align-items: baseline; gap: 6px; }
+input[type=radio] { min-height: 0; accent-color: var(--blue); }
+.guide { border-top: 1px solid var(--line); padding-top: 7px; margin-top: 3px; }
+summary { cursor: pointer; color: var(--quiet); font-weight: 650; padding: 5px 0; }
+.guide-content { padding: 5px 0 10px; display: grid; gap: 7px; }
+.guide button { font-size: 12px; }
+.guide-steps { padding-left: 20px; margin: 0; display: grid; gap: 3px; }
+.guide-steps li::marker { color: var(--quiet); }
+.dialog { width: min(440px, calc(100% - 28px)); color: var(--ink); background: var(--paper); padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-app); }
+.dialog::backdrop { background: #0009; }
+.dialog ul { margin: 0; padding-left: 19px; }
+.dialog li { padding: 2px 0; }
+.dialog-actions { justify-content: flex-end; padding-top: 4px; }
+[role=status]:empty { display: none; }
+[role=status] { margin: 0 0 7px; }
+@media (max-width: 565px) {
+  .workspace { grid-template-columns: 1fr; }
+  .element-list { display: grid; grid-template-columns: 1fr 1fr; }
+  .nav { gap: 3px; }
+  .nav button { padding-inline: 6px; }
+  .editor { padding: 10px; }
+  .stage { padding: 7px; }
+}
+@media (max-width: 330px) { .compare, .recovery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top flex between">
+  <div class="identity flex"><img class="mark" src="../windows-font-changer.ico" alt="" aria-hidden="true"><span class="brand">Windows Font Changer</span><span class="badge">PROTOTYPE</span></div>
+  <label class="theme flex muted">Appearance <select id="theme"><option>System</option><option>Light</option><option>Dark</option></select></label>
+</header>
+<nav class="nav flex" id="navigation" aria-label="Sections"></nav>
+<p class="muted demo-note">Can you tell what will change before applying it? This demo uses example fonts and never changes Windows.</p>
+<main id="screen"></main>
+<div id="status" class="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+<details class="guide"><summary>Guided walkthroughs</summary><div class="guide-content" id="guide"></div></details>
+<dialog class="dialog" id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>
+// In-memory model; deliberately independent of the markup and Windows.
+const elements = [
+  ['title', 'Title bars', 'The text in classic window title bars.', 'window'],
+  ['palette', 'Palette titles', 'The titles of floating tool windows.', 'palette'],
+  ['menu', 'Menus', 'Items in classic app menus and context menus.', 'menu'],
+  ['message', 'Message boxes', 'The message text in classic Windows dialogs.', 'message'],
+  ['status', 'Status bars', 'The text at the bottom of classic app windows.', 'status'],
+  ['icon', 'Desktop icons', 'The labels under desktop icons.', 'folder']
+];
+const original = {elements: Object.fromEntries(elements.map(([key]) => [key,{font:'Segoe UI', size:9}])), shell: 'Segoe UI'};
+const saved = {elements: {...original.elements, title:{font:'Tahoma',size:11}, menu:{font:'Verdana',size:10}}, shell: 'Tahoma'};
+const initial = () => ({current: {...original.elements}, drafts: {}, shell: original.shell, shellDraft: null, failNext: false});
+const equal = (a,b) => a.font === b.font && a.size === b.size;
+const proposed = (s,key) => s.drafts[key] || s.current[key];
+const pending = s => elements.map(([key]) => key).filter(key => s.drafts[key]);
+function update(s,a) {
+  const next = {...s, current:{...s.current}, drafts:{...s.drafts}};
+  const stage = (key,value) => { if (equal(value,next.current[key])) delete next.drafts[key]; else next.drafts[key] = value; };
+  switch(a.type) {
+    case 'edit': stage(a.key,{...proposed(s,a.key),...a.value}); break;
+    case 'bulk': for (const [key] of elements) stage(key,a.value); break;
+    case 'revert': delete next.drafts[a.key]; break;
+    case 'discard': next.drafts = {}; break;
+    case 'reload': next.drafts = {}; next.shellDraft = null; break;
+    case 'fail': next.failNext = true; break;
+    case 'apply':
+      next.failNext = false;
+      if (!s.failNext) for (const key of a.keys) {
+        if (s.drafts[key]) next.current[key] = s.drafts[key];
+        delete next.drafts[key];
+      }
+      break;
+    case 'shell-edit': next.shellDraft = a.font === s.shell ? null : a.font; break;
+    case 'shell-apply': next.shell = s.shellDraft ?? s.shell; next.shellDraft = null; break;
+    case 'shell-restore': next.shell = original.shell; next.shellDraft = null; break;
+    case 'restore':
+      next.current = {...a.backup.elements};
+      for (const key of pending(s)) stage(key,s.drafts[key]);
+      if (a.full) { next.shell = a.backup.shell; if (next.shellDraft === next.shell) next.shellDraft = null; }
+      break;
+  }
+  return next;
+}
+</script>
+<script>
+const icons = {
+  window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14-2h.01m3 0h.01"/>',
+  palette:'<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M5 10h14m-9-6h4"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h12"/>',
+  message:'<path d="M4 4h16v12H9l-5 4zM8 9h8m-8 3h5"/>',
+  status:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18m-14 2.5h3"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  shield:'<path d="M12 22s7-3 7-9V5l-7-3-7 3v8c0 6 7 9 7 9z"/><path d="m9 12 2 2 4-4"/>',
+  backup:'<path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2"/>',
+  down:'<path d="m6 9 6 6 6-6"/>', close:'<path d="m7 7 10 10m-10 0L17 7"/>'
+};
+const icon = key => `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
+const fonts = {'Arial':'sans-serif','Bahnschrift':'sans-serif','Calibri':'sans-serif','Cambria':'serif','Consolas':'monospace','Georgia':'serif','Segoe UI':'sans-serif','Tahoma':'sans-serif','Times New Roman':'serif','Trebuchet MS':'sans-serif','Verdana':'sans-serif'};
+const sizes = [6,7,8,9,10,11,12,13,14,15,16,18,20,22,24,26,28,32,36,40,48,56,64,72];
+const sections = [['elements','Elements','window'],['system','System UI','shield'],['backup','Backup & Restore','backup']];
+const $ = id => document.getElementById(id);
+const sizeOptions = size => sizes.map(n=>`<option value="${n}" ${n===size?'selected':''}>${n} pt</option>`).join('');
+const family = font => `font-family:'${font}',${fonts[font]}`;
+const label = key => elements.find(row=>row[0]===key)[1];
+const setting = v => `${v.font} · ${v.size} pt`;
+const screen = $('screen'), dialog = $('dialog');
+let state = initial(), page = 'elements', selected = 'title', source = 'original';
+let modalAction, dialogAnchor, walkthrough = '', step = 0;
+const send = action => { state = update(state,action); };
+function announce(message='', warning=false) {
+  $('status').classList.toggle('warning',warning);
+  $('status').textContent = message;
+}
+const button = (title,action,cls='',extra='') => `<button type="button" class="${cls}" data-action="${action}" ${extra}>${title}</button>`;
+const nav = () => { $('navigation').innerHTML = sections.map(([key,title,glyph])=>button(icon(glyph)+title,`page:${key}`,'ghost',page===key?'aria-current="page"':'')).join(''); };
+function render(focus) {
+  nav();
+  screen.innerHTML = page==='elements' ? elementScreen() : page==='system' ? systemScreen() : backupScreen();
+  if (focus) {
+    const el = $(focus) || screen.querySelector(`[data-action="${focus}"]:not(:disabled)`) || $('heading');
+    el?.focus({preventScroll:true});
+  }
+}
+const intro = (title,description) => `<div class="intro"><h1 tabindex="-1" id="heading">${title}</h1><p class="muted">${description}</p></div>`;
+const picker = (font,withSize) => `<div class="controls"><div class="field"><span id="font-label">${withSize?'Font family':'Replacement font family'}</span>
+  ${button(`${font}${icon('down')}`,'picker','trigger','id="font-trigger" aria-labelledby="font-label font-trigger" aria-expanded="false" aria-controls="picker"')}</div>
+  ${withSize?`<div class="field"><label for="size">Point size</label><select id="size">${sizeOptions(proposed(state,selected).size)}</select></div>`:''}</div>
+  <div class="picker" id="picker" hidden><input id="font-search" type="search" aria-label="Search font families" placeholder="Search example fonts…" autocomplete="off"><div id="font-list" class="font-list" aria-label="Matching font families"></div></div>`;
+function fillFonts() {
+  const query = $('font-search').value.trim().toLowerCase();
+  const list = Object.keys(fonts).filter(font=>font.toLowerCase().includes(query));
+  const value = page==='system' ? state.shellDraft ?? state.shell : proposed(state,selected).font;
+  $('font-list').innerHTML = list.map(font=>button(`<span>${font}</span><span aria-hidden="true" style="${family(font)};font-size:15px">Aa 012</span>`,`font:${font}`,font===value?'on':'',`aria-pressed="${font===value}"`)).join('') || '<p class="muted">No matching fonts. Try a different name.</p>';
+}
+function togglePicker(open) {
+  $('picker').hidden = !open;
+  $('font-trigger').setAttribute('aria-expanded',String(open));
+  if (open) { fillFonts(); $('font-search').focus(); }
+  else $('font-trigger').focus();
+}
+function chrome(key,value) {
+  const type = (text) => `<span class="chrome-name" style="${family(value.font)};font-size:${value.size}pt">${text}</span>`;
+  const lines = '<div class="skeleton" aria-hidden="true"><i></i><i></i></div>';
+  const bar = (text) => `<div class="chrome-head">${text}${icon('close')}</div>`;
+  if (key==='icon') return `<div class="desktop-demo">${icon('folder')}${type('Documents')}</div>`;
+  if (key==='menu') return `<div class="chrome menu-demo">${type('Open')}${type('Save as…')}${type('Print')}</div>`;
+  if (key==='status') return `<div class="chrome"><div class="chrome-body">${lines}</div><div class="chrome-foot">${type('3 items')}</div></div>`;
+  if (key==='message') return `<div class="chrome">${bar('<small>Notepad</small>')}<div class="chrome-body">${type('Save your changes?')}</div></div>`;
+  if (key==='system') return `<div class="chrome">${bar(type('File Explorer'))}<div class="chrome-body">${icon('folder')} ${type(' Documents')}</div></div>`;
+  return `<div class="chrome">${bar(type(key==='palette'?'Tools':'Untitled – Notepad'))}<div class="chrome-body">${lines}</div></div>`;
+}
+const compare = (key,a,b,dirty) => `<div class="compare" aria-label="Font comparison">${[a,b].map((value,i)=>`<section class="spec ${i&&dirty?'next':''}"><div class="spec-head"><div class="kicker">${i?'Preview':'Current'}</div><strong>${key==='system'?value.font:setting(value)}</strong></div><div class="stage">${chrome(key,value)}</div></section>`).join('')}</div>`;
+function elementScreen() {
+  const [,name,description] = elements.find(row=>row[0]===selected);
+  const keys = pending(state), dirty = !!state.drafts[selected];
+  return `${intro('Elements','Choose fonts for six individual parts of classic Windows. Edits stay here until you apply them.')}
+    <div class="workspace">
+      <aside class="panel rail" aria-label="Windows elements"><div class="kicker"><span>WINDOWS ELEMENTS</span><span>06</span></div><div class="element-list">${elements.map(([key,title,,glyph])=>button(`<span>${icon(glyph)}${title}</span>${state.drafts[key]?'<span class="draft">Draft</span>':''}`,`element:${key}`,'item',key===selected?'aria-current="true"':'')).join('')}</div>
+      <div class="bulk">${button('Set all six elements','bulk','item')}</div></aside>
+      <section class="panel editor" aria-labelledby="element-title"><header><div class="flex between"><h2 id="element-title">${name}</h2>${dirty?'<span class="badge draft">Pending edit</span>':''}</div><p class="muted">${description}</p></header>
+        ${picker(proposed(state,selected).font,true)}${compare(selected,state.current[selected],proposed(state,selected),dirty)}
+        <p class="muted editor-footer">Approximate Windows preview; individual apps may render it differently.</p>
+        <div class="editor-actions flex">${button('Apply this element','apply-one','',dirty?'':'disabled')}${button('Revert draft','revert','ghost',dirty?'':'disabled')}</div>
+      </section>
+    </div>
+    <section class="actionbar flex between" aria-label="Element changes"><div><strong>${keys.length?`${keys.length} pending ${keys.length===1?'change':'changes'}`:'No pending element changes'}</strong><small>${keys.length?keys.map(label).join(' · '):'Choose a font or size to start a draft.'}</small></div>
+    <div class="flex">${button('Reload','reload','ghost')}${keys.length?button('Discard all','discard','ghost'):''}${button(`Apply${keys.length?' '+keys.length:''} ${keys.length===1?'change':'changes'}`,'apply','strong',keys.length?'':'disabled')}</div></section>`;
+}
+function systemScreen() {
+  return `${intro('System UI','Substitute the font Windows uses for parts of File Explorer and the classic shell.')}
+    <section class="panel editor stack"><div class="notice"><strong>Machine-wide change</strong><p class="muted">Requires administrator access. Some modern Windows apps ignore this setting.</p></div>
+      <div>${picker(state.shellDraft ?? state.shell,false)}${compare('system',{font:state.shell,size:10},{font:state.shellDraft ?? state.shell,size:10},!!state.shellDraft)}<p class="muted editor-footer">Approximate shell preview. This setting changes the family, not the size.</p></div>
+      <div class="flex between"><span class="muted">${state.shellDraft?'Replacement staged · not applied':'Original backup available'}</span><div class="flex">${state.shellDraft?button('Revert draft','shell-revert','ghost'):''}${button('Review System UI change','shell-review','strong',state.shellDraft?'':'disabled')}</div></div>
+    </section><section class="actionbar flex between"><span class="muted">Restart Explorer only partially refreshes the shell.</span><div class="flex">${button('Restore saved mapping','shell-restore','ghost')}${button('Restart Explorer','explorer')}</div></section>`;
+}
+function backupScreen() {
+  return `${intro('Backup & Restore','Choose a backup and review exactly what it will put back.')}
+    <div class="recovery"><section class="panel stack"><h2>Original backup</h2><p class="muted">Captured when Windows Font Changer first ran. It reflects the settings at that point, not necessarily Windows factory settings.</p><label><input type="radio" name="source" value="original" ${source==='original'?'checked':''}> Original settings</label><small>Saved System UI mapping: Segoe UI</small></section>
+    <section class="panel stack"><h2>Saved snapshots</h2><p class="muted">Restore a named set of settings you saved later.</p><label><input type="radio" name="source" value="saved" ${source==='saved'?'checked':''}> Before typography changes (sample)</label><small>Saved System UI mapping: Tahoma</small></section></div>
+    <section class="actionbar flex between"><span class="muted">Restore from: <strong id="restore-source">${source==='original'?'Original backup':'Before typography changes'}</strong></span><div class="flex">${button('Restore elements only','restore:elements')}${button('Restore elements and System UI','restore:full','strong')}</div></section>`;
+}
+function openDialog(title,body,confirm,action) {
+  dialogAnchor = document.activeElement;
+  modalAction = action;
+  dialog.innerHTML = `<div class="stack"><h2 id="dialog-title">${title}</h2>${body}<div class="dialog-actions flex">${button('Cancel','cancel','','autofocus')}${button(confirm,'confirm','strong')}</div></div>`;
+  dialog.showModal();
+}
+const reviewRows = keys => `<ul>${keys.map(key=>`<li><strong>${label(key)}</strong>: ${setting(state.current[key])} → ${setting(state.drafts[key])}</li>`).join('')}</ul>`;
+function applyKeys(keys) {
+  const fail = state.failNext;
+  send({type:'apply',keys});
+  announce(fail ? 'Simulated Windows write failed. Nothing was applied; your drafts are ready to retry.' : `Simulated apply complete: ${keys.map(label).join(', ')}. No Windows settings changed.`,fail);
+  render(keys.length===1&&pending(state).length?'element:'+selected:'heading');
+}
+const reviewApply = () => {
+  const keys = pending(state);
+  openDialog(`Apply ${keys.length} ${keys.length===1?'change':'changes'}?`,reviewRows(keys), 'Simulate apply',()=>applyKeys(keys));
+};
+const reviewSystem = () => openDialog('Review System UI change',`<p><strong>${state.shell}</strong> → <strong>${state.shellDraft}</strong></p><p class="notice warning">Affects the whole machine. Administrator access is required. Sign out or restart for the full effect.</p><p class="muted">Some modern apps ignore this setting. Original backup is available.</p>`,'Simulate apply',()=>{send({type:'shell-apply'});render('heading');announce('Simulated System UI apply. A real change would take full effect after sign-out or restart.');});
+function reviewRestore(full) {
+  const backup = source==='original'?original:saved, name = source==='original'?'Original backup':'Before typography changes';
+  const changes = elements.filter(([key])=>!equal(backup.elements[key],state.current[key]));
+  const body = `<p>Restore from <strong>${name}</strong>.</p>${changes.length?`<ul>${changes.map(([key,title])=>`<li><strong>${title}</strong>: ${setting(state.current[key])} → ${setting(backup.elements[key])}</li>`).join('')}</ul>`:'<p class="muted">All six element settings already match this backup.</p>'}
+    ${full?`<p class="notice warning">Restore the saved System UI mapping (${backup.shell}). Administrator access and a sign-out or restart are required for the full effect.</p>`:'<p class="notice">System UI is not included. Administrator access is not needed.</p>'}
+    ${pending(state).length || state.shellDraft ? '<p class="muted">Drafts that still differ from the restored settings will be kept.</p>':''}`;
+  openDialog(full?'Restore elements and System UI?':'Restore elements only?',body,'Simulate restore',()=>{send({type:'restore',backup,full});render('heading');announce(`Simulated restore from ${name}. No Windows settings changed.`);});
+}
+</script>
+<script>
+const walkthroughs = {
+  compare: {label:'Compare and apply',description:'Check whether you can tell which settings are live, which are drafts, and exactly what Apply will do.',steps:[
+    ['Open the Title bars font picker',()=>togglePicker(true)],
+    ['Try Georgia at 12 pt',()=>{send({type:'edit',key:'title',value:{font:'Georgia',size:12}});render('font-trigger');}],
+    ['Stage a separate Menus edit',()=>{selected='menu';send({type:'edit',key:'menu',value:{font:'Tahoma'}});render('element:menu');}],
+    ['Review both drafts',reviewApply]
+  ]},
+  retry: {label:'Recover from a failed apply',description:'Simulate a rejected write. The draft should stay visible and retryable.',steps:[
+    ['Stage Verdana for Desktop icons',()=>{selected='icon';send({type:'edit',key:'icon',value:{font:'Verdana'}});render('element:icon');}],
+    ['Attempt an apply that fails',()=>{send({type:'fail'});applyKeys(['icon']);}],
+    ['Retry the same draft',()=>applyKeys(['icon'])]
+  ]},
+  scope: {label:'System UI and restore scope',description:'Check whether the two reviews explain what needs administrator access and what gets restored.',steps:[
+    ['Stage Tahoma for System UI',()=>{page='system';send({type:'shell-edit',font:'Tahoma'});render('heading');}],
+    ['Review the machine-wide change',reviewSystem],
+    ['Open the saved snapshot',()=>{page='backup';source='saved';render('heading');}],
+    ['Review its full restore',()=>reviewRestore(true)]
+  ]}
+};
+function renderGuide() {
+  const scenario = walkthroughs[walkthrough];
+  $('guide').innerHTML = `<div class="flex" role="group" aria-label="Walkthroughs">${Object.entries(walkthroughs).map(([key,w])=>button(w.label,`guide:${key}`,key===walkthrough?'on':'',`aria-pressed="${key===walkthrough}"`)).join('')}</div>${scenario?`<p class="muted">${scenario.description}</p><ol class="guide-steps">${scenario.steps.map(([title],i)=>`<li>${button(title,`step:${i}`,i===step?'on':'',i===step?'':'disabled')}${i<step?' <small>Done</small>':''}</li>`).join('')}</ol><small>${step===scenario.steps.length?'Walkthrough complete. You can keep exploring the demo.':`Step ${step+1} of ${scenario.steps.length}`}</small>`:'<p class="muted">Pick a walkthrough to start with fresh demo settings, or explore freely above.</p>'}`;
+}
+function startGuide(key) {
+  const start = ()=>{state=initial();page='elements';selected='title';source='original';walkthrough=key;step=0;announce('');render();renderGuide();$('guide').querySelector(`[data-action="guide:${key}"]`).focus();};
+  if (pending(state).length || state.shellDraft) openDialog('Start with fresh demo settings?','<p>This resets the simulated applied settings and discards pending edits.</p>','Start walkthrough',start);
+  else start();
+}
+function runAction(action) {
+  const index = action.indexOf(':');
+  const op = index<0?action:action.slice(0,index), arg=index<0?'':action.slice(index+1);
+  switch (op) {
+    case 'page': page=arg; announce(); render('heading'); break;
+    case 'element': selected=arg; announce(); render(`element:${arg}`); break;
+    case 'picker': togglePicker($('picker').hidden); break;
+    case 'font':
+      if (page==='system') send({type:'shell-edit',font:arg});
+      else send({type:'edit',key:selected,value:{font:arg}});
+      render('font-trigger');announce(`Preview font: ${arg}.`);break;
+    case 'bulk': {
+      const value = proposed(state,selected);
+      openDialog('Set all six elements',`<p>Use one font and size for all six elements. This replaces their pending drafts and doesn’t apply anything to Windows.</p><div class="controls"><div class="field"><label for="bulk-font">Font family</label><select id="bulk-font">${Object.keys(fonts).map(font=>`<option ${value.font===font?'selected':''}>${font}</option>`).join('')}</select></div><div class="field"><label for="bulk-size">Point size</label><select id="bulk-size">${sizeOptions(value.size)}</select></div></div>`,'Stage for all six',()=>{send({type:'bulk',value:{font:$('bulk-font').value,size:Number($('bulk-size').value)}});render('bulk');announce('Font and size staged for all six elements. Settings that already match are left unchanged.');});break;
+    }
+    case 'apply': reviewApply(); break;
+    case 'apply-one': applyKeys([selected]); break;
+    case 'revert': send({type:'revert',key:selected});render('font-trigger');announce(`${label(selected)} draft reverted to its applied settings.`);break;
+    case 'discard': openDialog('Discard all element drafts?','<p>Applied fonts and any System UI draft will stay as they are.</p>','Discard element drafts',()=>{send({type:'discard'});render('heading');announce('All element drafts discarded.');});break;
+    case 'reload': {
+      const reload = ()=>{send({type:'reload'});render('reload');announce('Reloaded simulated Windows settings.');};
+      if (pending(state).length || state.shellDraft) openDialog('Reload and discard drafts?','<p>Reloading discards all pending edits, including any System UI draft. It keeps the applied settings.</p>','Discard and reload',reload); else reload(); break;
+    }
+    case 'shell-revert': send({type:'shell-edit',font:state.shell});render('font-trigger');announce('System UI draft reverted to the applied mapping.');break;
+    case 'shell-review': reviewSystem(); break;
+    case 'shell-restore': openDialog('Restore saved System UI mapping?',`<p>Use <strong>${original.shell}</strong> from the original backup, replacing the current mapping and any System UI draft. This is not a factory reset.</p><p class="notice warning">Requires administrator access and a sign-out or restart for the full effect.</p>`,'Simulate restore',()=>{send({type:'shell-restore'});render('heading');announce('Simulated restore of the original backup’s System UI mapping.');});break;
+    case 'explorer': openDialog('Restart Explorer?', '<p>This only partially refreshes the shell. You still need to sign out or restart Windows for the full effect of a System UI change.</p>', 'Simulate Explorer restart',()=>{announce('Simulated Explorer restart. No Windows processes were changed.');});break;
+    case 'restore': reviewRestore(arg==='full'); break;
+    case 'guide': startGuide(arg); break;
+    case 'step': {
+      const action = walkthroughs[walkthrough].steps[Number(arg)][1];
+      step++; action();
+      // If a review opened, update the guide after it closes so Cancel can restore focus.
+      if (!dialog.open) renderGuide();
+      break;
+    }
+    case 'cancel': dialog.close(); break;
+    case 'confirm': { const action=modalAction; dialog.close(); action(); break; }
+  }
+}
+document.addEventListener('click', event=>{
+  const target = event.target.closest('[data-action]');
+  if (target) runAction(target.dataset.action);
+});
+document.addEventListener('input',event=>{if(event.target.id==='font-search')fillFonts();});
+document.addEventListener('change',event=>{
+  const t=event.target;
+  if (t.id==='theme') document.documentElement.dataset.theme=t.value;
+  if (t.id==='size') {send({type:'edit',key:selected,value:{size:Number(t.value)}});render('size');announce(`Preview size: ${t.value} pt.`);}
+  if (t.name==='source') {source=t.value;$('restore-source').textContent=source==='original'?'Original backup':'Before typography changes';}
+});
+document.addEventListener('keydown',event=>{
+  if (!$('picker') || $('picker').hidden || dialog.open) return;
+  if (event.key==='Escape') {event.preventDefault();togglePicker(false);return;}
+  if (event.key==='ArrowDown' && event.target===$('font-search')) {event.preventDefault();$('font-list').querySelector('button')?.focus();}
+  else if (['ArrowDown','ArrowUp'].includes(event.key) && $('font-list').contains(event.target)) {
+    event.preventDefault();
+    const list=[...$('font-list').querySelectorAll('button')], i=list.indexOf(event.target);
+    if (event.key==='ArrowUp' && i===0) $('font-search').focus();
+    else list[Math.min(list.length-1,i+(event.key==='ArrowDown'?1:-1))]?.focus();
+  }
+});
+dialog.addEventListener('close',()=>{
+  if (!dialog.open && document.activeElement===document.body && dialogAnchor?.isConnected) dialogAnchor.focus();
+  if (walkthrough && $('guide').querySelector(`[data-action="step:${step}"][disabled]`)) {
+    const inGuide=$('guide').contains(document.activeElement);
+    renderGuide();
+    if (inGuide) ($('guide').querySelector(`[data-action="step:${step}"]`) || $('guide').querySelector(`[data-action="guide:${walkthrough}"]`))?.focus();
+  } else if (walkthrough && step===walkthroughs[walkthrough].steps.length) {
+    const inGuide=$('guide').contains(document.activeElement);renderGuide();
+    if(inGuide)$('guide').querySelector(`[data-action="guide:${walkthrough}"]`)?.focus();
+  }
+});
+window.addEventListener('beforeunload',event=>{
+  if (pending(state).length || state.shellDraft) {event.preventDefault();event.returnValue=true;}
+});
+render(); renderGuide();
+</script>
+</body>
+</html>

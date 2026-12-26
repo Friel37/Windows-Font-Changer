@@ -1,13 +1,11 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
-dist/
-build/
-*.spec
+# Rust build output
+/target/
+
+# Packaged executables
+/dist/
+
+# Editors, local tooling, and OS files
 .idea/
 .vscode/
+.claude/
 *.log
-/rust/target/

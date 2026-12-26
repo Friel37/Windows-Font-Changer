@@ -1,18 +1,20 @@
 //! Windows system fonts: non-client metrics, icon titles, and the Segoe UI substitute.
-//! Backup files match the Python app in `%LOCALAPPDATA%\SysFont`.
+//! Backup files live in `%LOCALAPPDATA%\Windows Font Changer` (migrated from the
+//! older `SysFont` and `WindowsFontGUI` folders when present).
 
 use std::collections::{BTreeMap, HashSet};
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use windows::Win32::Foundation::{COLORREF, LPARAM, RECT};
+use windows::Win32::Foundation::{COLORREF, LPARAM, RECT, SIZE};
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleBitmap, CreateCompatibleDC, CreateFontIndirectW, CreateSolidBrush, DeleteDC,
-    DeleteObject, EnumFontFamiliesExW, FillRect, GetDC, GetDIBits, GetDeviceCaps, ReleaseDC,
-    SelectObject, SetBkColor, SetBkMode, SetTextColor, TextOutW, BITMAPINFO, BITMAPINFOHEADER,
-    DIB_RGB_COLORS, FONTENUMPROCW, FONT_CHARSET, FONT_QUALITY, LOGFONTW, LOGPIXELSY,
-    TEXTMETRICW, TRANSPARENT,
+    DeleteObject, EnumFontFamiliesExW, FillRect, GetDC, GetDIBits, GetDeviceCaps,
+    GetTextExtentPoint32W, GetTextMetricsW, ReleaseDC, SelectObject, SetBkColor, SetBkMode,
+    SetTextColor, TextOutW, ANTIALIASED_QUALITY, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS,
+    FONTENUMPROCW, FONT_CHARSET, HDC, LOGFONTW, LOGPIXELSY, TEXTMETRICW,
+    TRANSPARENT,
 };
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
@@ -167,6 +169,15 @@ pub struct SnapshotInfo {
     pub path: PathBuf,
     pub label: String,
     pub created_at: Option<String>,
+    pub substitute: Option<String>,
+}
+
+/// Read-only view of what a backup contains, used to review a restore.
+#[derive(Clone, Debug)]
+pub struct BackupContents {
+    pub elements: Vec<ElementFont>,
+    pub substitute: Option<String>,
+    pub has_system_ui: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -176,7 +187,8 @@ pub struct RestoreResult {
     pub sign_out_needed: bool,
 }
 
-pub struct PreviewImage {
+/// A white-on-transparent text mask that can be tinted by the UI.
+pub struct TextMask {
     pub width: usize,
     pub height: usize,
     pub rgba: Vec<u8>,
@@ -190,10 +202,17 @@ pub fn backup_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\Users\Public\AppData\Local"));
-    let primary = base.join("SysFont");
-    let legacy = base.join("WindowsFontGUI");
-    if !primary.exists() && legacy.exists() {
-        if std::fs::rename(&legacy, &primary).is_err() {
+    let primary = base.join("Windows Font Changer");
+    if primary.exists() {
+        return primary;
+    }
+    // Migrate backups from the pre-rename folders without losing data.
+    for legacy_name in ["SysFont", "WindowsFontGUI"] {
+        let legacy = base.join(legacy_name);
+        if legacy.exists() {
+            if std::fs::rename(&legacy, &primary).is_ok() {
+                return primary;
+            }
             return legacy;
         }
     }
@@ -605,14 +624,40 @@ pub fn list_snapshots() -> Vec<SnapshotInfo> {
                     .unwrap_or("snapshot")
                     .to_owned()
             });
+        let substitute = data
+            .system_ui
+            .as_ref()
+            .and_then(|ui| ui.substitute.clone());
         items.push(SnapshotInfo {
             path,
             label,
             created_at: data.created_at,
+            substitute,
         });
     }
     items.sort_by(|a, b| b.path.file_name().cmp(&a.path.file_name()));
     items
+}
+
+pub fn read_backup_contents(path: &Path) -> FontResult<BackupContents> {
+    let data = load_backup(path)?;
+    let elements = data
+        .elements
+        .into_iter()
+        .map(|(key, record)| ElementFont {
+            key,
+            face: record.face,
+            size_pt: record.size_pt as f32,
+            weight: if record.weight == 0 { 400 } else { record.weight },
+        })
+        .collect();
+    let has_system_ui = data.system_ui.is_some();
+    let substitute = data.system_ui.and_then(|ui| ui.substitute);
+    Ok(BackupContents {
+        elements,
+        substitute,
+        has_system_ui,
+    })
 }
 
 fn load_backup(path: &Path) -> FontResult<BackupFile> {
@@ -871,9 +916,32 @@ pub fn open_backup_folder() -> FontResult<()> {
     Ok(())
 }
 
-pub fn render_sample(face: &str, text: &str) -> Option<PreviewImage> {
-    let width = 520i32;
-    let height = 44i32;
+unsafe fn measure_units(hdc: HDC, units: &[u16]) -> i32 {
+    if units.is_empty() {
+        return 0;
+    }
+    let mut size = SIZE::default();
+    let _ = GetTextExtentPoint32W(hdc, units, &mut size);
+    size.cx
+}
+
+/// Render wrapped text as a white alpha mask. The caller tints it with the
+/// current theme color, so previews work in both light and dark mode.
+pub fn render_text_mask(
+    face: &str,
+    text: &str,
+    pixel_height: i32,
+    max_width: i32,
+    max_height: i32,
+) -> Option<TextMask> {
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let px = pixel_height.clamp(6, 400);
+    let max_w = max_width.clamp(24, 2400);
+    let max_h = max_height.clamp(8, 2400);
+
     unsafe {
         let screen = GetDC(None);
         if screen.0.is_null() {
@@ -884,36 +952,109 @@ pub fn render_sample(face: &str, text: &str) -> Option<PreviewImage> {
             let _ = ReleaseDC(None, screen);
             return None;
         }
-        let bitmap = CreateCompatibleBitmap(screen, width, height);
-        if bitmap.0.is_null() {
+
+        let mut logfont = LOGFONTW::default();
+        logfont.lfHeight = -px;
+        logfont.lfWeight = 400;
+        logfont.lfCharSet = FONT_CHARSET(1);
+        logfont.lfQuality = ANTIALIASED_QUALITY;
+        set_face(&mut logfont, face, None, Some(400));
+        let font = CreateFontIndirectW(&logfont);
+        if font.0.is_null() {
             let _ = DeleteDC(memory);
             let _ = ReleaseDC(None, screen);
             return None;
         }
-
-        let mut logfont = LOGFONTW::default();
-        logfont.lfHeight = -20;
-        logfont.lfWeight = 400;
-        logfont.lfCharSet = FONT_CHARSET(1);
-        logfont.lfQuality = FONT_QUALITY(5);
-        set_face(&mut logfont, face, None, Some(400));
-        let font = CreateFontIndirectW(&logfont);
-
-        let previous_bitmap = SelectObject(memory, bitmap.into());
         let previous_font = SelectObject(memory, font.into());
-        let brush = CreateSolidBrush(COLORREF(0x00F2_F5F6));
+
+        let mut metrics = TEXTMETRICW::default();
+        let _ = GetTextMetricsW(memory, &mut metrics);
+        let line_h = (metrics.tmHeight + metrics.tmExternalLeading).max(px + 2);
+
+        // Greedy word wrapping with a character-level fallback for words wider
+        // than the preview card.
+        let mut lines: Vec<Vec<u16>> = Vec::new();
+        let mut current: Vec<u16> = Vec::new();
+        for word in text.split_whitespace() {
+            let word_units: Vec<u16> = word.encode_utf16().collect();
+            let word_w = measure_units(memory, &word_units);
+            if current.is_empty() {
+                if word_w <= max_w {
+                    current = word_units;
+                    continue;
+                }
+            } else {
+                let mut candidate = current.clone();
+                candidate.push(b' ' as u16);
+                candidate.extend_from_slice(&word_units);
+                if measure_units(memory, &candidate) <= max_w {
+                    current = candidate;
+                    continue;
+                }
+                lines.push(std::mem::take(&mut current));
+                if word_w <= max_w {
+                    current = word_units;
+                    continue;
+                }
+            }
+            for ch in word.chars() {
+                let mut buf = [0u16; 2];
+                let units = ch.encode_utf16(&mut buf);
+                let mut candidate = current.clone();
+                candidate.extend_from_slice(units);
+                if measure_units(memory, &candidate) > max_w && !current.is_empty() {
+                    lines.push(std::mem::take(&mut current));
+                    current.extend_from_slice(units);
+                } else {
+                    current = candidate;
+                }
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+        if lines.is_empty() {
+            lines.push(text.encode_utf16().collect());
+        }
+
+        let visible_lines = ((max_h + line_h - 1) / line_h).max(1) as usize;
+        let shown = lines.len().min(visible_lines);
+        let content_w = lines
+            .iter()
+            .take(shown)
+            .map(|line| measure_units(memory, line))
+            .max()
+            .unwrap_or(1);
+        let width = content_w.clamp(1, max_w);
+        let height = ((shown as i32) * line_h).min(max_h).max(1);
+
+        let bitmap = CreateCompatibleBitmap(screen, width, height);
+        if bitmap.0.is_null() {
+            let _ = SelectObject(memory, previous_font);
+            let _ = DeleteObject(font.into());
+            let _ = DeleteDC(memory);
+            let _ = ReleaseDC(None, screen);
+            return None;
+        }
+        let previous_bitmap = SelectObject(memory, bitmap.into());
+        let black = CreateSolidBrush(COLORREF(0));
         let bounds = RECT {
             left: 0,
             top: 0,
             right: width,
             bottom: height,
         };
-        let _ = FillRect(memory, &bounds, brush);
-        let _ = SetBkColor(memory, COLORREF(0x00F2_F5F6));
-        let _ = SetTextColor(memory, COLORREF(0x0016_1616));
+        let _ = FillRect(memory, &bounds, black);
+        let _ = SetBkColor(memory, COLORREF(0));
+        let _ = SetTextColor(memory, COLORREF(0x00FF_FFFF));
         let _ = SetBkMode(memory, TRANSPARENT);
-        let units = text.encode_utf16().collect::<Vec<_>>();
-        let _ = TextOutW(memory, 4, 10, &units);
+        for (index, line) in lines.iter().take(shown).enumerate() {
+            let y = index as i32 * line_h;
+            if y >= height {
+                break;
+            }
+            let _ = TextOutW(memory, 0, y, line);
+        }
 
         let mut info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -942,7 +1083,7 @@ pub fn render_sample(face: &str, text: &str) -> Option<PreviewImage> {
         let _ = SelectObject(memory, previous_bitmap);
         let _ = DeleteObject(font.into());
         let _ = DeleteObject(bitmap.into());
-        let _ = DeleteObject(brush.into());
+        let _ = DeleteObject(black.into());
         let _ = DeleteDC(memory);
         let _ = ReleaseDC(None, screen);
 
@@ -951,9 +1092,10 @@ pub fn render_sample(face: &str, text: &str) -> Option<PreviewImage> {
         }
         let mut rgba = Vec::with_capacity(pixels.len());
         for chunk in pixels.chunks_exact(4) {
-            rgba.extend_from_slice(&[chunk[2], chunk[1], chunk[0], 255]);
+            let coverage = chunk[1];
+            rgba.extend_from_slice(&[255, 255, 255, coverage]);
         }
-        Some(PreviewImage {
+        Some(TextMask {
             width: width as usize,
             height: height as usize,
             rgba,
