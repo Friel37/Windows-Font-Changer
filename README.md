@@ -4,6 +4,8 @@
 
 **[⬇ Download Windows Font Changer](https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe)** · Windows 10 and 11 · Free and open source
 
+![Elements workspace in light mode, comparing the current title-bar font with a 16-point Georgia preview before applying](docs/screenshots/elements-preview.png)
+
 ## Why you'll like it
 
 ### See it before you change it
@@ -20,6 +22,8 @@ Set each of the six elements separately, or use **Set all six elements** to give
 
 ### Go further with File Explorer
 Optionally replace Segoe UI, the font Windows uses for File Explorer and much of the classic shell. The app explains what this affects and what it needs before you go ahead.
+
+![System UI workspace in dark mode, comparing Segoe UI with a staged Consolas preview in File Explorer](docs/screenshots/system-ui-dark.png)
 
 ### Undo is always available
 The app saves your original fonts automatically the first time it runs. You can also save named snapshots, such as "Before trying Georgia," and restore any of them later. Before you restore, you'll see exactly what will change back.
