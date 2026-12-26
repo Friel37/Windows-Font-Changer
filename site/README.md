@@ -14,7 +14,7 @@ third-party requests: upload the folder and it works.
 | `favicon.ico`, `assets/icon*.png`, `assets/apple-touch-icon.png` | Icons generated from `windows-font-changer.ico` |
 | `assets/fonts/` | Self-hosted Plus Jakarta Sans (latin, variable 400–800) + its SIL OFL license |
 | `robots.txt`, `sitemap.xml`, `llms.txt` | Crawler hints, sitemap, and a plain-text summary for AI answer engines |
-| `_headers`, `_redirects` | Cloudflare Pages rules: security headers, asset caching, and the `www` → apex redirect |
+| `_headers` | Cloudflare static-assets rules: security headers and asset caching |
 | `tools/build_assets.py` | Rebuilds the images and icons from the app icon and `docs/screenshots/` (needs Pillow) |
 | `tools/check_site.py` | Metadata, heading, link, asset, and FAQ/JSON-LD consistency checks (standard library only) |
 
@@ -25,21 +25,31 @@ python -m http.server 8000 --directory site
 # open http://localhost:8000
 ```
 
-## Deploy on Cloudflare Pages
+## Deploy on Cloudflare (Workers static assets)
 
-The site is a plain static folder, so Cloudflare Pages needs no build step.
+The site is a plain static folder, so Cloudflare deploys it with no build step.
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, and pick
+1. Cloudflare dashboard → **Workers & Pages → Create → Workers → Connect to Git**, pick
    `Friel37/Windows-Font-Changer`.
-2. Build settings: **Framework preset: None**, **Build command: (leave empty)**,
-   **Build output directory: `site`**.
-3. Deploy. Cloudflare gives you a `<project>.pages.dev` preview URL on every push to `main`.
-4. **Custom domains** tab → add `windowsfontchanger.com` (the apex). Because the domain is in
-   the same Cloudflare account, Cloudflare creates the DNS record for you.
-5. Add `www.windowsfontchanger.com` as a second custom domain; `_redirects` sends it to the
-   apex with a 301. If Cloudflare offers its own redirect option when adding it, either one
-   works.
-6. Under the zone's **SSL/TLS → Edge Certificates**, make sure **Always Use HTTPS** is on.
+2. Build settings: **Framework preset: Static**, **Build command: (leave empty)**,
+   **Build output directory: `site`**. Cloudflare runs `npx wrangler deploy`, which reads
+   `site/` as static assets. Every push to `main` deploys automatically.
+3. Open the worker → **Settings → Domains & Routes → Add → Custom Domain** →
+   `windowsfontchanger.com` (the apex). Cloudflare creates the DNS record and certificate.
+4. **Set up `www` → apex:** in the `windowsfontchanger.com` zone, add a proxied DNS record
+   `CNAME www → windowsfontchanger.com`, then create a **Redirect Rule** (Rules → Redirect
+   Rules → Create rule, or use the "Redirect from WWW to Root" template):
+   - When: hostname equals `www.windowsfontchanger.com`
+   - Then: dynamic redirect to `concat("https://windowsfontchanger.com", http.request.uri.path)`
+   - Status code **301**, preserve query string.
+5. Under the zone's **SSL/TLS → Edge Certificates**, make sure **Always Use HTTPS** is on.
+
+> `_redirects` files on Workers static assets only accept **relative** URLs (for example
+> `/old /new 301`). Domain-level redirects like `https://www…/* https://apex/:splat 301`
+> are rejected at deploy time (`Invalid _redirects configuration … Only relative URLs are
+> allowed`, code 100324), which is why the `www` redirect lives in a zone Redirect Rule
+> instead. `tools/check_site.py` enforces the relative-only rule if a `_redirects` file is
+> ever added.
 
 After the first deploy, submit `https://windowsfontchanger.com/sitemap.xml` in Google Search
 Console and Bing Webmaster Tools, and verify the domain in both.
@@ -54,7 +64,7 @@ canonical, `og:url`, `og:image`, `twitter:image`, and the JSON-LD block; also `s
 robots.txt drift apart.
 
 > `robots.txt` only counts when it is served from the root of the domain, which it now is;
-> on a `*.pages.dev` or project-page URL it would be ignored.
+> on a `*.workers.dev` or `*.pages.dev` URL it would be ignored.
 
 ## Keyword map
 

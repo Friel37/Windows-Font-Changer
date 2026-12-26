@@ -200,19 +200,21 @@ def main() -> int:
     robots = (SITE / "robots.txt").read_text(encoding="utf-8")
     check("Sitemap:" in robots and canonical and canonical[0].rstrip("/") in robots, "robots.txt sitemap mismatch")
 
-    # Cloudflare Pages redirects must point at the canonical host.
+    # Cloudflare Workers static assets reject absolute URLs in _redirects (error 100324),
+    # so only relative rules are allowed. www -> apex lives in a zone Redirect Rule.
     redirects = SITE / "_redirects"
-    if redirects.exists() and canonical:
-        host = canonical[0].split("/")[2]
+    if redirects.exists():
         for line in redirects.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
             parts = line.split()
-            check(len(parts) == 3 and parts[2] in {"301", "302"}, f"bad _redirects line: {line}")
+            check(len(parts) == 3 and parts[2] in {"301", "302", "303", "307", "308"}, f"bad _redirects line: {line}")
             if len(parts) == 3:
-                check(parts[1].split("/")[2] == host, f"_redirects target host differs from canonical: {line}")
-                check(parts[0].split("/")[2] != host, f"_redirects source is the canonical host: {line}")
+                check(
+                    parts[0].startswith("/") and parts[1].startswith("/"),
+                    f"_redirects must use relative URLs only (Cloudflare rejects absolute ones): {line}",
+                )
     check("friel37.github.io" not in html, "old GitHub Pages URL still present in index.html")
 
     if problems:

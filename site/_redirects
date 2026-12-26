@@ -1,2 +1,0 @@
-# Send the www subdomain to the canonical apex domain (Cloudflare Pages).
-https://www.windowsfontchanger.com/* https://windowsfontchanger.com/:splat 301
