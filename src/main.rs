@@ -3,11 +3,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod fonts;
+mod google_fonts;
 mod preview;
 mod theme;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::time::Instant;
 
 use eframe::egui::{
@@ -19,6 +21,7 @@ use eframe::egui::{
 use fonts::{
     BackupContents, BackupInfo, ElementFont, ElementUpdate, FontError, RestoreResult, SnapshotInfo,
 };
+use google_fonts::{CatalogFamily, FontStyle, InstalledFonts};
 use theme::{
     badge, bold, bold_text, button, button_size, install_styles, list_item_simple, list_option, nav_tab,
     paint_icon, palette, panel_frame, paragraph, radio_option, select_button, BtnKind, Icon,
@@ -149,6 +152,54 @@ struct Notice {
     error: bool,
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct GoogleDownloadKey {
+    family: String,
+    style: FontStyle,
+}
+
+#[derive(Clone)]
+enum GoogleDownloadState {
+    Downloading,
+    Failed(String),
+}
+
+enum GoogleEvent {
+    CatalogLoaded {
+        result: Result<google_fonts::CatalogLoad, String>,
+        from_cache: bool,
+    },
+    InstalledLoaded(InstalledFonts),
+    DownloadFinished {
+        key: GoogleDownloadKey,
+        result: Result<google_fonts::InstallOutcome, String>,
+        installed: Option<InstalledFonts>,
+    },
+}
+
+#[derive(Default)]
+struct GoogleFontsUi {
+    open: bool,
+    focus_pending: bool,
+    catalog: Vec<CatalogFamily>,
+    catalog_loading: bool,
+    catalog_from_cache: bool,
+    catalog_error: Option<String>,
+    catalog_note: Option<String>,
+    query: String,
+    selected_family: Option<String>,
+    selected_style: Option<FontStyle>,
+    installed: InstalledFonts,
+    downloads: HashMap<GoogleDownloadKey, GoogleDownloadState>,
+    notice: Option<(String, bool)>,
+}
+
+#[derive(Default)]
+struct GoogleDetailAction {
+    style: Option<FontStyle>,
+    download: Option<FontStyle>,
+}
+
 struct WindowsFontChangerApp {
     page: Page,
     selected_element: String,
@@ -175,6 +226,9 @@ struct WindowsFontChangerApp {
     checked: Instant,
     mask_cache: preview::MaskCache,
     font_popup_focus: Option<Id>,
+    google: GoogleFontsUi,
+    google_tx: Sender<GoogleEvent>,
+    google_rx: Receiver<GoogleEvent>,
     allow_close: bool,
     logo: Option<egui::TextureHandle>,
 }
@@ -185,6 +239,7 @@ impl WindowsFontChangerApp {
         install_styles(&cc.egui_ctx);
         let ctx = &cc.egui_ctx;
         ctx.set_theme(ThemePreference::System);
+        let (google_tx, google_rx) = mpsc::channel();
         let mut app = Self {
             page: Page::Elements,
             selected_element: "caption".to_owned(),
@@ -211,6 +266,9 @@ impl WindowsFontChangerApp {
             checked: Instant::now(),
             mask_cache: HashMap::new(),
             font_popup_focus: None,
+            google: GoogleFontsUi::default(),
+            google_tx,
+            google_rx,
             allow_close: false,
             logo: load_logo_texture(ctx),
         };
@@ -564,6 +622,512 @@ impl WindowsFontChangerApp {
     fn open_backup_folder(&mut self) {
         if let Err(err) = fonts::open_backup_folder() {
             self.fail(err);
+        }
+    }
+
+    fn pump_google_events(&mut self, ctx: &egui::Context) {
+        loop {
+            match self.google_rx.try_recv() {
+                Ok(GoogleEvent::CatalogLoaded { result, from_cache }) => {
+                    self.google.catalog_loading = false;
+                    match result {
+                        Ok(load) => {
+                            self.google.catalog = load.families;
+                            self.google.catalog_from_cache = from_cache;
+                            self.google.catalog_error = None;
+                            self.google.catalog_note = load.warning;
+                            self.ensure_google_selection();
+                        }
+                        Err(err) => {
+                            if self.google.catalog.is_empty() {
+                                self.google.catalog_error = Some(format!(
+                                    "Couldn't load the Google Fonts catalog. {err}"
+                                ));
+                            } else {
+                                self.google.catalog_error = Some(format!(
+                                    "Couldn't refresh the catalog. {err} Showing the previously loaded list."
+                                ));
+                            }
+                        }
+                    }
+                }
+                Ok(GoogleEvent::InstalledLoaded(installed)) => {
+                    self.google.installed = installed;
+                }
+                Ok(GoogleEvent::DownloadFinished {
+                    key,
+                    result,
+                    installed,
+                }) => match result {
+                    Ok(outcome) => {
+                        self.google.downloads.remove(&key);
+                        if let Some(installed) = installed {
+                            self.google.installed = installed;
+                        }
+                        self.refresh_from_windows(true);
+                        self.mask_cache.clear();
+                        let style_label = outcome.style.label();
+                        let message = if outcome
+                            .installed_family
+                            .eq_ignore_ascii_case(&outcome.family)
+                        {
+                            format!(
+                                "Installed {} ({style_label}) for your Windows account. Choose it from the font picker.",
+                                outcome.family
+                            )
+                        } else {
+                            format!(
+                                "Installed {} ({style_label}) as {} for your Windows account. Choose it from the font picker.",
+                                outcome.family, outcome.installed_family
+                            )
+                        };
+                        self.google.notice = Some((message, false));
+                    }
+                    Err(err) => {
+                        self.google
+                            .downloads
+                            .insert(key, GoogleDownloadState::Failed(err.clone()));
+                        self.google.notice = Some((err, true));
+                    }
+                },
+                Err(TryRecvError::Empty) | Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        // Keep the modal alive if the background worker could not repaint it.
+        if self.google.catalog_loading {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
+    }
+
+    fn spawn_catalog_fetch(&mut self, ctx: &egui::Context, use_cache: bool) {
+        if self.google.catalog_loading {
+            return;
+        }
+        self.google.catalog_loading = true;
+        self.google.catalog_error = None;
+        self.google.catalog_note = None;
+        let tx = self.google_tx.clone();
+        let repaint = ctx.clone();
+        std::thread::spawn(move || {
+            let event = if use_cache {
+                match google_fonts::load_cached_catalog() {
+                    Some(families) => GoogleEvent::CatalogLoaded {
+                        result: Ok(google_fonts::CatalogLoad {
+                            families,
+                            warning: None,
+                        }),
+                        from_cache: true,
+                    },
+                    None => GoogleEvent::CatalogLoaded {
+                        result: google_fonts::fetch_catalog(),
+                        from_cache: false,
+                    },
+                }
+            } else {
+                GoogleEvent::CatalogLoaded {
+                    result: google_fonts::fetch_catalog(),
+                    from_cache: false,
+                }
+            };
+            let _ = tx.send(event);
+            repaint.request_repaint();
+        });
+    }
+
+    fn spawn_installed_scan(&mut self, ctx: &egui::Context) {
+        let tx = self.google_tx.clone();
+        let repaint = ctx.clone();
+        std::thread::spawn(move || {
+            let installed = google_fonts::installed_user_fonts();
+            let _ = tx.send(GoogleEvent::InstalledLoaded(installed));
+            repaint.request_repaint();
+        });
+    }
+
+    fn spawn_font_download(&mut self, ctx: &egui::Context, family: String, style: FontStyle) {
+        let key = GoogleDownloadKey {
+            family: family.clone(),
+            style: style.clone(),
+        };
+        if matches!(
+            self.google.downloads.get(&key),
+            Some(GoogleDownloadState::Downloading)
+        ) || self.google.installed.contains(&family, &style)
+        {
+            return;
+        }
+        self.google
+            .downloads
+            .insert(key.clone(), GoogleDownloadState::Downloading);
+        self.google.notice = None;
+        let tx = self.google_tx.clone();
+        let repaint = ctx.clone();
+        std::thread::spawn(move || {
+            let result = google_fonts::download_and_install(&family, style);
+            let installed = if result.is_ok() {
+                Some(google_fonts::installed_user_fonts())
+            } else {
+                None
+            };
+            let _ = tx.send(GoogleEvent::DownloadFinished {
+                key,
+                result,
+                installed,
+            });
+            repaint.request_repaint();
+        });
+    }
+
+    fn ensure_google_selection(&mut self) {
+        let selected_family = self.google.selected_family.clone();
+        let family_index = selected_family.as_deref().and_then(|name| {
+            self.google
+                .catalog
+                .iter()
+                .position(|family| family.family.eq_ignore_ascii_case(name))
+        });
+        match family_index {
+            Some(index) => {
+                let valid = self
+                    .google
+                    .selected_style
+                    .as_ref()
+                    .is_some_and(|style| self.google.catalog[index].styles.contains(style));
+                if !valid {
+                    self.google.selected_style = self.google.catalog[index].default_style();
+                }
+            }
+            None => {
+                self.google.selected_family =
+                    self.google.catalog.first().map(|family| family.family.clone());
+                self.google.selected_style = self
+                    .google
+                    .catalog
+                    .first()
+                    .and_then(CatalogFamily::default_style);
+            }
+        }
+    }
+
+    fn open_google_fonts(&mut self, ctx: &egui::Context) {
+        self.google.open = true;
+        self.google.focus_pending = true;
+        self.google.query.clear();
+        self.spawn_installed_scan(ctx);
+        if self.google.catalog.is_empty() && !self.google.catalog_loading {
+            self.spawn_catalog_fetch(ctx, true);
+        }
+    }
+
+    fn google_fonts_modal(&mut self, ui: &mut Ui, p: Palette) {
+        let ctx = ui.ctx().clone();
+        self.ensure_google_selection();
+        let just_opened = self.google.focus_pending;
+        let mut close = false;
+        let mut refresh = false;
+        let mut dismiss_notice = false;
+        let mut select_family: Option<String> = None;
+        let mut select_style: Option<FontStyle> = None;
+        let mut start_download: Option<(String, FontStyle)> = None;
+
+        egui::Modal::new(Id::new("google_fonts_modal"))
+            .backdrop_color(Color32::from_black_alpha(120))
+            .frame(
+                Frame::new()
+                    .fill(p.card)
+                    .stroke(Stroke::new(1.0, p.line))
+                    .corner_radius(10)
+                    .inner_margin(Margin::same(18)),
+            )
+            .show(&ctx, |ui| {
+                let w = (ctx.content_rect().width() - 48.0).clamp(320.0, 680.0);
+                ui.set_width(w);
+                ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+
+                ui.horizontal(|ui| {
+                    ui.label(bold_text("Get Google Fonts", 19.0, p.ink));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if button(ui, "Close", BtnKind::Ghost, true).clicked() {
+                            close = true;
+                        }
+                    });
+                });
+                paragraph(
+                    ui,
+                    "Search Google Fonts and install a family for your Windows account. No administrator access is needed, and the font appears in the picker when it’s ready.",
+                    12.0,
+                    p.muted,
+                );
+
+                if let Some((text, error)) = self.google.notice.clone() {
+                    let (fill, ink) = if error {
+                        (p.danger_bg, p.danger_ink)
+                    } else {
+                        (p.success_bg, p.success_ink)
+                    };
+                    Frame::new()
+                        .fill(fill)
+                        .corner_radius(8)
+                        .inner_margin(Margin::symmetric(10, 7))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let dismiss_w =
+                                    button_size(ui, "Dismiss", BtnKind::Ghost).x + 8.0;
+                                let label_w = (ui.available_width() - dismiss_w).max(80.0);
+                                ui.allocate_ui_with_layout(
+                                    vec2(label_w, 0.0),
+                                    Layout::top_down(Align::Min),
+                                    |ui| {
+                                        ui.set_width(label_w);
+                                        ui.add(
+                                            Label::new(
+                                                RichText::new(&text).size(12.5).color(ink),
+                                            )
+                                            .wrap(),
+                                        );
+                                    },
+                                );
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if button(ui, "Dismiss", BtnKind::Ghost, true).clicked() {
+                                        dismiss_notice = true;
+                                    }
+                                });
+                            });
+                        });
+                }
+
+                let refresh_label = if self.google.catalog_loading {
+                    "Refreshing…"
+                } else {
+                    "Refresh"
+                };
+                ui.horizontal(|ui| {
+                    let refresh_w = button_size(ui, refresh_label, BtnKind::Secondary).x + 8.0;
+                    let search_w = (ui.available_width() - refresh_w).max(120.0);
+                    let search = ui.add(
+                        TextEdit::singleline(&mut self.google.query)
+                            .hint_text("Search Google Fonts…")
+                            .desired_width(search_w)
+                            .min_size(vec2(search_w, 32.0))
+                            .vertical_align(Align::Center)
+                            .margin(Margin::symmetric(8, 0)),
+                    );
+                    if just_opened {
+                        search.request_focus();
+                    }
+                    if button(
+                        ui,
+                        refresh_label,
+                        BtnKind::Secondary,
+                        !self.google.catalog_loading,
+                    )
+                    .clicked()
+                    {
+                        refresh = true;
+                    }
+                });
+
+                if self.google.catalog_loading {
+                    paragraph(ui, "Loading the Google Fonts catalog…", 12.0, p.muted);
+                }
+                if let Some(error) = self.google.catalog_error.clone() {
+                    Frame::new()
+                        .fill(p.danger_bg)
+                        .corner_radius(7)
+                        .inner_margin(Margin::symmetric(10, 7))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.add(
+                                Label::new(RichText::new(error).size(12.5).color(p.danger_ink))
+                                    .wrap(),
+                            );
+                        });
+                } else if let Some(warning) = self.google.catalog_note.clone() {
+                    paragraph(ui, warning, 12.0, p.warn_ink);
+                } else if self.google.catalog_from_cache && !self.google.catalog.is_empty() {
+                    paragraph(
+                        ui,
+                        "Showing the saved catalog. Choose Refresh to check for updates.",
+                        12.0,
+                        p.muted,
+                    );
+                }
+
+                if self.google.catalog.is_empty() {
+                    if !self.google.catalog_loading && self.google.catalog_error.is_none() {
+                        paragraph(
+                            ui,
+                            "No catalog loaded yet. Choose Refresh to try again.",
+                            12.0,
+                            p.muted,
+                        );
+                    }
+                    return;
+                }
+
+                let needle = self.google.query.trim().to_lowercase();
+                let matching: Vec<&CatalogFamily> = self
+                    .google
+                    .catalog
+                    .iter()
+                    .filter(|family| {
+                        needle.is_empty() || family.family.to_lowercase().contains(&needle)
+                    })
+                    .collect();
+                let count_text = if needle.is_empty() {
+                    format!("{} families", self.google.catalog.len())
+                } else {
+                    format!(
+                        "{} matching {}",
+                        matching.len(),
+                        if matching.len() == 1 {
+                            "family"
+                        } else {
+                            "families"
+                        }
+                    )
+                };
+                paragraph(
+                    ui,
+                    format!("{count_text} · Pick a family, then a style."),
+                    11.5,
+                    p.muted,
+                );
+
+                let effective_selected = self
+                    .google
+                    .selected_family
+                    .clone()
+                    .filter(|name| {
+                        matching
+                            .iter()
+                            .any(|family| family.family.eq_ignore_ascii_case(name))
+                    })
+                    .or_else(|| matching.first().map(|family| family.family.clone()));
+                if let Some(name) = &effective_selected {
+                    let current = self.google.selected_family.as_deref();
+                    if !current.is_some_and(|current| current.eq_ignore_ascii_case(name)) {
+                        select_family = Some(name.clone());
+                    }
+                }
+                let selected_style = self.google.selected_style.clone();
+                let detail = effective_selected.as_deref().and_then(|name| {
+                    self.google
+                        .catalog
+                        .iter()
+                        .find(|family| family.family.eq_ignore_ascii_case(name))
+                });
+                let body_w = ui.available_width();
+                if body_w >= 520.0 {
+                    let list_w = ((body_w - 12.0) * 0.54).clamp(220.0, 360.0);
+                    let detail_w = (body_w - list_w - 12.0).max(200.0);
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = 12.0;
+                        ui.allocate_ui_with_layout(
+                            vec2(list_w, 0.0),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(list_w);
+                                if let Some(clicked) = google_family_list_ui(
+                                    ui,
+                                    &matching,
+                                    effective_selected.as_deref(),
+                                    &self.google.installed,
+                                    p,
+                                ) {
+                                    select_family = Some(clicked);
+                                }
+                            },
+                        );
+                        ui.allocate_ui_with_layout(
+                            vec2(detail_w, 0.0),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(detail_w);
+                                if let Some(family) = detail {
+                                    let action = google_family_detail_ui(
+                                        ui,
+                                        family,
+                                        selected_style.as_ref(),
+                                        &self.google.installed,
+                                        &self.google.downloads,
+                                        p,
+                                    );
+                                    if action.style.is_some() {
+                                        select_style = action.style;
+                                    }
+                                    if let Some(style) = action.download {
+                                        start_download = Some((family.family.clone(), style));
+                                    }
+                                } else if !matching.is_empty() {
+                                    paragraph(
+                                        ui,
+                                        "Select a font family from the list.",
+                                        12.0,
+                                        p.muted,
+                                    );
+                                }
+                            },
+                        );
+                    });
+                } else {
+                    if let Some(clicked) = google_family_list_ui(
+                        ui,
+                        &matching,
+                        effective_selected.as_deref(),
+                        &self.google.installed,
+                        p,
+                    ) {
+                        select_family = Some(clicked);
+                    }
+                    ui.add_space(2.0);
+                    if let Some(family) = detail {
+                        let action = google_family_detail_ui(
+                            ui,
+                            family,
+                            selected_style.as_ref(),
+                            &self.google.installed,
+                            &self.google.downloads,
+                            p,
+                        );
+                        if action.style.is_some() {
+                            select_style = action.style;
+                        }
+                        if let Some(style) = action.download {
+                            start_download = Some((family.family.clone(), style));
+                        }
+                    }
+                }
+            });
+
+        self.google.focus_pending = false;
+        if dismiss_notice {
+            self.google.notice = None;
+        }
+        if let Some(family) = select_family {
+            self.google.selected_style = self
+                .google
+                .catalog
+                .iter()
+                .find(|entry| entry.family.eq_ignore_ascii_case(&family))
+                .and_then(CatalogFamily::default_style);
+            self.google.selected_family = Some(family);
+            self.google.notice = None;
+        }
+        if let Some(style) = select_style {
+            self.google.selected_style = Some(style);
+            self.google.notice = None;
+        }
+        if refresh {
+            self.spawn_catalog_fetch(&ctx, false);
+        }
+        if let Some((family, style)) = start_download {
+            self.spawn_font_download(&ctx, family, style);
+        }
+        if close || (!egui::Popup::is_any_open(&ctx) && ctx.input(|i| i.key_pressed(Key::Escape))) {
+            self.google.open = false;
+            self.google.notice = None;
         }
     }
 
@@ -932,6 +1496,7 @@ fn font_picker_popup(
     width: f32,
     cache: &mut preview::MaskCache,
     popup_focus: &mut Option<Id>,
+    open_google_fonts: &mut bool,
     p: Palette,
 ) -> Option<String> {
     let response = select_button(ui, selected, width, true, p);
@@ -957,6 +1522,22 @@ fn font_picker_popup(
                 *popup_focus = Some(popup_id);
             }
             ui.add_space(4.0);
+            if list_item_simple(
+                ui,
+                ui.available_width(),
+                "Get Google Fonts…",
+                None,
+                false,
+                p,
+            )
+            .clicked()
+            {
+                *open_google_fonts = true;
+                ui.close();
+                return;
+            }
+            ui.separator();
+            ui.add_space(2.0);
             let needle = query.trim().to_lowercase();
             let matching: Vec<&String> = fonts
                 .iter()
@@ -1104,6 +1685,147 @@ fn font_picker_popup(
     chosen
 }
 
+fn google_family_list_ui(
+    ui: &mut Ui,
+    families: &[&CatalogFamily],
+    selected: Option<&str>,
+    installed: &InstalledFonts,
+    p: Palette,
+) -> Option<String> {
+    if families.is_empty() {
+        paragraph(ui, "No Google Fonts match your search.", 12.0, p.muted);
+        return None;
+    }
+    let mut chosen = None;
+    ScrollArea::vertical()
+        .id_salt("google_fonts_family_list")
+        .max_height(300.0)
+        .auto_shrink([false, false])
+        .show_rows(ui, 32.0, families.len(), |ui, range| {
+            for index in range {
+                let family = families[index];
+                let is_selected =
+                    selected.is_some_and(|name| name.eq_ignore_ascii_case(&family.family));
+                let label = if installed.has_family(&family.family) {
+                    format!("{}  ·  Installed", family.family)
+                } else {
+                    family.family.clone()
+                };
+                if list_option(ui, &label, is_selected, p).clicked() {
+                    chosen = Some(family.family.clone());
+                }
+            }
+        });
+    chosen
+}
+
+fn google_family_detail_ui(
+    ui: &mut Ui,
+    family: &CatalogFamily,
+    selected_style: Option<&FontStyle>,
+    installed: &InstalledFonts,
+    downloads: &HashMap<GoogleDownloadKey, GoogleDownloadState>,
+    p: Palette,
+) -> GoogleDetailAction {
+    let mut action = GoogleDetailAction::default();
+    let active_style = selected_style
+        .filter(|style| family.styles.contains(style))
+        .cloned()
+        .or_else(|| family.default_style());
+    Frame::new()
+        .fill(p.wash)
+        .corner_radius(8)
+        .inner_margin(Margin::same(12))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing = vec2(8.0, 5.0);
+            ui.label(bold_text(&family.family, 16.0, p.ink));
+            ui.label(RichText::new(&family.category).size(12.0).color(p.muted));
+            ui.add_space(2.0);
+            ui.label(bold_text("Style", 11.0, p.muted));
+            ScrollArea::vertical()
+                .id_salt(("google_fonts_styles", family.family.as_str()))
+                .max_height(168.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    for style in &family.styles {
+                        let key = GoogleDownloadKey {
+                            family: family.family.clone(),
+                            style: style.clone(),
+                        };
+                        let state = downloads.get(&key);
+                        let is_installed = installed.contains(&family.family, style);
+                        let mut label = style.label();
+                        match state {
+                            Some(GoogleDownloadState::Downloading) => {
+                                label.push_str("  ·  Downloading…");
+                            }
+                            Some(GoogleDownloadState::Failed(_)) => {
+                                label.push_str("  ·  Download failed");
+                            }
+                            None if is_installed => label.push_str("  ·  Installed"),
+                            _ => {}
+                        }
+                        let is_selected = active_style.as_ref() == Some(style);
+                        if list_option(ui, &label, is_selected, p).clicked() {
+                            action.style = Some(style.clone());
+                        }
+                    }
+                });
+
+            if let Some(style) = active_style {
+                let key = GoogleDownloadKey {
+                    family: family.family.clone(),
+                    style: style.clone(),
+                };
+                let state = downloads.get(&key);
+                let is_installed = installed.contains(&family.family, &style);
+                match state {
+                    Some(GoogleDownloadState::Downloading) => {
+                        paragraph(ui, "Downloading and installing…", 12.0, p.muted);
+                    }
+                    Some(GoogleDownloadState::Failed(err)) => {
+                        Frame::new()
+                            .fill(p.danger_bg)
+                            .corner_radius(6)
+                            .inner_margin(Margin::symmetric(8, 6))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.add(
+                                    Label::new(
+                                        RichText::new(err.clone()).size(12.0).color(p.danger_ink),
+                                    )
+                                    .wrap(),
+                                );
+                            });
+                    }
+                    _ => {}
+                }
+                let label = if is_installed {
+                    "Installed"
+                } else {
+                    match state {
+                        Some(GoogleDownloadState::Downloading) => "Downloading…",
+                        Some(GoogleDownloadState::Failed(_)) => "Retry download",
+                        _ => "Download & install",
+                    }
+                };
+                let enabled = !is_installed
+                    && !matches!(state, Some(GoogleDownloadState::Downloading));
+                if button(ui, label, BtnKind::Primary, enabled).clicked() {
+                    action.download = Some(style.clone());
+                }
+                paragraph(
+                    ui,
+                    "Installs for your Windows account only. No administrator access is needed.",
+                    11.5,
+                    p.muted,
+                );
+            }
+        });
+    action
+}
+
 fn size_picker(ui: &mut Ui, current: f32, width: f32, p: Palette) -> Option<f32> {
     let label = format!("{:.0} pt", current.round());
     let response = select_button(ui, &label, width, true, p);
@@ -1133,6 +1855,7 @@ fn size_picker(ui: &mut Ui, current: f32, width: f32, p: Palette) -> Option<f32>
 impl eframe::App for WindowsFontChangerApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.pump_google_events(&ctx);
         let theme = ctx.theme();
         if !egui::Popup::is_any_open(&ctx) {
             self.font_popup_focus = None;
@@ -1180,6 +1903,9 @@ impl eframe::App for WindowsFontChangerApp {
         self.window_controls(ui, title_rect, p);
         if self.bulk_open {
             self.bulk_modal(ui, p);
+        }
+        if self.google.open {
+            self.google_fonts_modal(ui, p);
         }
         if self.dialog.is_some() {
             self.dialog_ui(ui, p);
@@ -1690,6 +2416,8 @@ impl WindowsFontChangerApp {
             .get(key)
             .map(|draft| draft.query.clone())
             .unwrap_or_default();
+        let ctx = ui.ctx().clone();
+        let mut open_google_fonts = false;
         let chosen = font_picker_popup(
             ui,
             &self.fonts,
@@ -1698,6 +2426,7 @@ impl WindowsFontChangerApp {
             width,
             &mut self.mask_cache,
             &mut self.font_popup_focus,
+            &mut open_google_fonts,
             p,
         );
         if let Some(draft) = self.elements.get_mut(key) {
@@ -1706,6 +2435,9 @@ impl WindowsFontChangerApp {
                 draft.face = face;
                 draft.query.clear();
             }
+        }
+        if open_google_fonts {
+            self.open_google_fonts(&ctx);
         }
     }
 
@@ -1960,6 +2692,8 @@ impl WindowsFontChangerApp {
             let mut query = std::mem::take(&mut self.system_query);
             ui.label(bold_text("Replacement font family", 11.0, p.ink));
             let picker_w = ui.available_width().min(420.0);
+            let ctx = ui.ctx().clone();
+            let mut open_google_fonts = false;
             let chosen = font_picker_popup(
                 ui,
                 &self.fonts,
@@ -1968,12 +2702,16 @@ impl WindowsFontChangerApp {
                 picker_w,
                 &mut self.mask_cache,
                 &mut self.font_popup_focus,
+                &mut open_google_fonts,
                 p,
             );
             self.system_query = query;
             if let Some(face) = chosen {
                 self.system_face = face;
                 self.system_query.clear();
+            }
+            if open_google_fonts {
+                self.open_google_fonts(&ctx);
             }
 
             {
@@ -2417,6 +3155,7 @@ impl WindowsFontChangerApp {
         let ctx = ui.ctx().clone();
         let mut cancel = false;
         let mut stage = false;
+        let mut open_google_fonts = false;
         let just_opened = self.bulk_focus_pending;
         egui::Modal::new(Id::new("bulk_modal"))
             .backdrop_color(Color32::from_black_alpha(120))
@@ -2459,6 +3198,7 @@ impl WindowsFontChangerApp {
                                 font_w,
                                 &mut self.mask_cache,
                                 &mut self.font_popup_focus,
+                                &mut open_google_fonts,
                                 p,
                             );
                             self.bulk_query = query;
@@ -2502,6 +3242,9 @@ impl WindowsFontChangerApp {
                 });
             });
         self.bulk_focus_pending = false;
+        if open_google_fonts {
+            self.open_google_fonts(&ctx);
+        }
         if !egui::Popup::is_any_open(&ctx) && ctx.input(|i| i.key_pressed(Key::Escape)) {
             cancel = true;
         }

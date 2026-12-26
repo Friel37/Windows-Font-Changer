@@ -1,6 +1,6 @@
 [package]
 name = "windows-font-changer"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Windows Font Changer — change Windows system fonts"
 publish = false
@@ -10,6 +10,7 @@ eframe = "0.36"
 image = { version = "0.25", default-features = false, features = ["ico"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = "2.12.1"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
