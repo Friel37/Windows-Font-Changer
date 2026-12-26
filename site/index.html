@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Change Font in Windows 11 &amp; Windows 10 - Free Font Changer</title>
+  <meta name="description" content="Change the font in Windows 11 and Windows 10 for title bars, menus, desktop icons, and File Explorer. Free and open source — live preview, one-click restore.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11151d" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://windowsfontchanger.com/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Windows Font Changer">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Change Font in Windows 11 &amp; Windows 10 - Free Font Changer">
+  <meta property="og:description" content="Change the font in Windows 11 and Windows 10 for title bars, menus, desktop icons, and File Explorer. Free and open source — live preview, one-click restore.">
+  <meta property="og:url" content="https://windowsfontchanger.com/">
+  <meta property="og:image" content="https://windowsfontchanger.com/assets/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Windows Font Changer: change the font in Windows 11 and Windows 10">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Change Font in Windows 11 &amp; Windows 10 - Free Font Changer">
+  <meta name="twitter:description" content="Change the font in Windows 11 and Windows 10 for title bars, menus, desktop icons, and File Explorer. Free and open source — live preview, one-click restore.">
+  <meta name="twitter:image" content="https://windowsfontchanger.com/assets/og-image.png">
+  <meta name="twitter:image:alt" content="Windows Font Changer: change the font in Windows 11 and Windows 10">
+
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://windowsfontchanger.com/#website",
+        "url": "https://windowsfontchanger.com/",
+        "name": "Windows Font Changer",
+        "description": "Windows Font Changer is a free, open-source app to change the font in Windows 11 and Windows 10 for title bars, menus, desktop icons, and File Explorer, with live previews and one-click restore.",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://windowsfontchanger.com/#app",
+        "name": "Windows Font Changer",
+        "url": "https://windowsfontchanger.com/",
+        "description": "Free, open-source Windows app that changes the fonts used for title bars, palette titles, menus, message boxes, status bars, desktop icons, and the system UI (File Explorer), with live previews, automatic backups, named snapshots, and one-click restore.",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Desktop customization",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "1.1.0",
+        "fileSize": "15.5MB",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/license/mit",
+        "downloadUrl": "https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe",
+        "installUrl": "https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe",
+        "releaseNotes": "https://github.com/Friel37/Windows-Font-Changer/blob/main/CHANGELOG.md",
+        "datePublished": "2026-12-26",
+        "dateModified": "2026-12-26",
+        "image": "https://windowsfontchanger.com/assets/og-image.png",
+        "screenshot": [
+          {
+            "@type": "ImageObject",
+            "url": "https://windowsfontchanger.com/assets/screenshots/elements-preview-1440.png",
+            "width": 1440,
+            "height": 910,
+            "caption": "Elements workspace in light mode, comparing the current title bar font with a 16 pt Georgia preview before applying"
+          },
+          {
+            "@type": "ImageObject",
+            "url": "https://windowsfontchanger.com/assets/screenshots/system-ui-dark-1440.png",
+            "width": 1440,
+            "height": 910,
+            "caption": "System UI workspace in dark mode, comparing Segoe UI with a staged Consolas preview in File Explorer"
+          }
+        ],
+        "featureList": [
+          "Side-by-side Current and Preview for every element before applying",
+          "Change the fonts for title bars, palette titles, menus, message boxes, status bars, and desktop icons",
+          "Replace the System UI font (Segoe UI) used by File Explorer",
+          "Browse and install Google Fonts for your Windows account without administrator access",
+          "Automatic backup and named snapshots with one-click restore",
+          "Drafts: nothing changes until you click Apply changes",
+          "Light and dark themes and full keyboard navigation"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Friel37",
+          "url": "https://github.com/Friel37"
+        }
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://windowsfontchanger.com/#howto",
+        "name": "How to change the font in Windows 11 or Windows 10",
+        "description": "Change the font used by title bars, menus, message boxes, status bars, desktop icons, and File Explorer in Windows 11 or Windows 10 with Windows Font Changer.",
+        "totalTime": "PT2M",
+        "tool": [
+          {
+            "@type": "HowToTool",
+            "name": "Windows Font Changer"
+          }
+        ],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Download and run Windows Font Changer",
+            "text": "Save Windows Font Changer.exe and double-click it. There is nothing to install, no account to create, and no administrator access is needed to change the six classic Windows element fonts.",
+            "url": "https://windowsfontchanger.com/#how-to"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Pick a font and compare the preview",
+            "text": "Choose an element such as title bars, menus, desktop icons, or System UI, then pick a font family and point size from 6 to 72 pt. Every font in the list is drawn in its own typeface, and Current and Preview sit side by side.",
+            "url": "https://windowsfontchanger.com/#how-to"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Click Apply changes",
+            "text": "Edits stay as drafts until you apply them. Most element font changes take effect right away. If you do not like the result, open Backup & Restore to put your original Windows fonts back in a couple of clicks.",
+            "url": "https://windowsfontchanger.com/#how-to"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://windowsfontchanger.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I change the font in Windows 11?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Download and run Windows Font Changer, choose an element such as title bars, menus, or desktop icons, pick a font family and point size, compare the Current and Preview panes, and click Apply changes. To change the font in File Explorer as well, open the System UI tab. Most element changes take effect right away; System UI changes need administrator access and a sign-out or restart."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I change the font in Windows 10?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The same way as in Windows 11. Windows Font Changer runs on both Windows 10 and Windows 11 and can change the title bar, palette title, menu, message box, status bar, and desktop icon fonts, plus the system UI font used by File Explorer."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is there no font option in Windows Settings?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Windows 11 and Windows 10 let you install fonts and change text size, but Settings has no option to change the system font. The classic per-element font settings are not exposed in the modern Settings app, so changing them means using the classic Windows font APIs or editing the registry. Windows Font Changer gives you a simple window for those settings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I change the Windows font without editing the registry?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The six element fonts — title bars, palette titles, menus, message boxes, status bars, and desktop icons — are changed through Windows' own font settings and do not require the Registry Editor. The optional System UI change for File Explorer updates the Segoe UI font substitution, which the app handles and backs up for you."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I change the desktop icon font in Windows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open Windows Font Changer, select Desktop icons under Windows elements, choose a font family and point size, check the preview, and click Apply changes. The labels under your desktop icons switch to the new font."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I change the File Explorer font in Windows 11?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open the System UI tab, choose a replacement for Segoe UI, review the File Explorer preview, and apply the change. Replacing the system UI font is machine-wide: it requires administrator access, and you need to sign out or restart Windows to see the full effect. Modern apps that draw their own interface may keep their own fonts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will changing the Windows font change every app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not every app. Classic desktop apps, window title bars, menus, message boxes, status bars, and desktop icons use these settings and change right away. Modern apps — including Settings, the Start menu, and many Microsoft Store apps — use their own fonts and ignore them."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I restore the default Windows font?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open the Backup & Restore tab and restore your original fonts. Windows Font Changer saves your original settings automatically the first time it runs, and you can also restore a named snapshot taken before you made changes. The app shows exactly what will change back before you restore."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use Google Fonts to change the Windows font?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Choose Get Google Fonts in any font list, search the Google Fonts catalog, and download a family and style. The font installs for your Windows account only — no administrator access is needed — and then appears in the font picker like any other installed font. The catalog is cached locally, so it can still be browsed offline after the first load."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Windows Font Changer free and safe?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Windows Font Changer is free and open source under the MIT license, and the source code is on GitHub. It previews changes before applying them, keeps edits as drafts, and backs up your original fonts automatically. Before changing the System UI font, consider creating a Windows System Restore point for extra peace of mind."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need administrator rights to change the Windows font?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not for the six element fonts or for Google Fonts, which install for your account only. Changing the System UI font — File Explorer and classic shell text — is machine-wide and requires administrator access."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which font should I choose for Windows?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pick a complete text font that stays readable at small sizes on screen. Fonts such as Calibri, Tahoma, Verdana, and Georgia work well. Symbol, icon, and decorative fonts can make Windows hard to read."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the default font in Windows 11?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Segoe UI is the default system font in Windows 11 and Windows 10, and Windows 11 also uses Segoe UI Variable in its modern interface. If you want the default back after changing fonts, use Backup & Restore in Windows Font Changer."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to install Windows Font Changer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It is a single Windows Font Changer.exe that runs when you double-click it. The first time it runs, it saves your original font settings to %LOCALAPPDATA%\\Windows Font Changer\\ so you can always get back to them. If Windows shows a SmartScreen warning, click More info, then Run anyway."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon-96.png" width="34" height="34" alt="">
+        <span>Windows Font Changer</span>
+      </a>
+      <div class="header-actions">
+        <nav class="site-nav" aria-label="On this page">
+          <a href="#how-to">How it works</a>
+          <a href="#elements">What you can change</a>
+          <a href="#features">Features</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="btn btn-primary header-cta" href="https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Download
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="pill">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>
+            Free and open source · Windows 10 &amp; 11
+          </p>
+          <h1 id="hero-title">Change the font in Windows 11 and Windows 10</h1>
+          <p class="lead">Windows Font Changer is a free Windows font changer for title bars, menus, message boxes, status bars, desktop icons, and File Explorer. Preview every change side by side, apply it in one click, and restore your original Windows fonts just as easily.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              Download for Windows
+            </a>
+            <a class="btn btn-secondary btn-lg" href="#how-to">
+              See how it works
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+          </div>
+          <p class="hero-note">Version 1.1.0 · Single .exe, nothing to install · 64-bit Windows 10 and 11 · MIT license</p>
+        </div>
+
+        <figure class="hero-visual">
+          <picture>
+            <source type="image/avif" srcset="assets/screenshots/elements-preview-720.avif 720w, assets/screenshots/elements-preview-1440.avif 1440w" sizes="(min-width: 900px) 530px, 100vw">
+            <source type="image/webp" srcset="assets/screenshots/elements-preview-720.webp 720w, assets/screenshots/elements-preview-1440.webp 1440w" sizes="(min-width: 900px) 530px, 100vw">
+            <img src="assets/screenshots/elements-preview-1440.png" width="1440" height="910" fetchpriority="high" decoding="async" alt="Windows Font Changer in light mode, comparing the current title bar font with a 16 pt Georgia preview before applying">
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <!-- At a glance -->
+    <section class="facts" aria-label="Windows Font Changer at a glance">
+      <div class="container">
+        <ul class="facts-list" role="list">
+          <li>
+            <span class="fact-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span>
+            <span class="fact-text"><strong>Windows 10 &amp; 11</strong><span>64-bit desktop app</span></span>
+          </li>
+          <li>
+            <span class="fact-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.7 4.7a2 2 0 0 0 2 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></svg></span>
+            <span class="fact-text"><strong>One .exe</strong><span>Nothing to install</span></span>
+          </li>
+          <li>
+            <span class="fact-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+            <span class="fact-text"><strong>Free &amp; open source</strong><span>MIT license on GitHub</span></span>
+          </li>
+          <li>
+            <span class="fact-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span>
+            <span class="fact-text"><strong>Google Fonts built in</strong><span>No admin access needed</span></span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- How to change the font in Windows -->
+    <section class="section section-alt" id="how-to" aria-labelledby="how-to-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-to-title">How to change the font in Windows 11 or 10</h2>
+          <p class="section-lead">No Registry Editor, no Control Panel tweak, nothing to install. Pick a font, check the preview, and apply it when the result looks right.</p>
+        </header>
+
+        <ol class="steps" role="list">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Download and run Windows Font Changer</h3>
+            <p>Save <strong>Windows Font Changer.exe</strong> and double-click it. There's nothing to install and no account to create — and the six classic Windows element fonts don't need administrator access.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Pick a font and compare the preview</h3>
+            <p>Choose an element — title bars, menus, message boxes, status bars, palette titles, or desktop icons — then pick a font family and point size from 6 to 72 pt. Every font is drawn in its own typeface, and <strong>Current</strong> and <strong>Preview</strong> sit side by side. Use <strong>Set all six elements</strong> to change everything at once, or <strong>Get Google Fonts</strong> to download a new family first.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Click Apply changes</h3>
+            <p>Your edits stay as drafts until you apply them, so you can try a few looks first. Most element font changes take effect right away. If you don't like the result, open <strong>Backup &amp; Restore</strong> and put your original Windows fonts back in a couple of clicks.</p>
+          </li>
+        </ol>
+
+        <aside class="callout" aria-label="Changing the File Explorer font">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+          <div>
+            <h3>Want a new font in File Explorer?</h3>
+            <p>Open the <strong>System UI</strong> tab to replace Segoe UI, the font Windows uses for File Explorer and much of the classic shell. It's a machine-wide change that needs administrator access and a sign-out or restart — and the app explains exactly what it affects before you apply it.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- What you can change -->
+    <section class="section" id="elements" aria-labelledby="elements-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">What you can change</p>
+          <h2 id="elements-title">Seven Windows fonts, one place to change them</h2>
+          <p class="section-lead">Windows keeps a separate font for each classic interface element. Windows Font Changer puts all of them in one window, plus the System UI font behind File Explorer.</p>
+        </header>
+
+        <section class="table-wrap" aria-label="Table: Windows elements you can change" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Element</th>
+                <th scope="col">Where you'll see it</th>
+                <th scope="col">Administrator access</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Title bars</th>
+                <td>The text at the top of classic Windows windows</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Palette titles</th>
+                <td>Floating tool windows</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Menus</th>
+                <td>App menus and right-click menus</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Message boxes</th>
+                <td>Classic Windows dialogs</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Status bars</th>
+                <td>The text along the bottom of classic windows</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Desktop icons</th>
+                <td>The labels under your desktop icons</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>No</span></td>
+              </tr>
+              <tr class="row-optional">
+                <th scope="row">System UI <span class="badge">Optional</span></th>
+                <td>File Explorer and classic shell text; replaces Segoe UI</td>
+                <td><span class="cell-status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Yes, plus sign-out</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <p class="table-note">Point sizes from 6 to 72 pt are available for every element. Modern apps — including Settings, the Start menu, and many Microsoft Store apps — draw their own interface and keep their own fonts.</p>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section section-alt" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Features</p>
+          <h2 id="features-title">Built to change Windows fonts safely</h2>
+          <p class="section-lead">Everything you need to give Windows your own look — and an easy way back if you change your mind.</p>
+        </header>
+
+        <ul class="feature-grid" role="list">
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <h3>Preview before you apply</h3>
+            <p>Every change shows <strong>Current</strong> and <strong>Preview</strong> side by side in a mock-up of the part of Windows you're editing: a title bar, a menu, a dialog, a desktop icon, or File Explorer. Try a font and size, compare, and decide.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span>
+            <h3>Google Fonts built in</h3>
+            <p>Pick <strong>Get Google Fonts</strong> in any font list to search the catalog and download a family and style. Fonts install for your Windows account only — no administrator access needed — and appear in the picker like any other font. The catalog is cached locally, so it can still be browsed offline after the first load.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></span>
+            <h3>Change the File Explorer font</h3>
+            <p>Optionally replace Segoe UI, the font Windows uses for File Explorer and much of the classic shell. The app explains what the change affects and what it needs — administrator access and a sign-out or restart — before you go ahead.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+            <h3>Automatic backup and snapshots</h3>
+            <p>Your original fonts are saved automatically the first time the app runs. Save named snapshots like “Before trying Georgia,” and restore any of them later — you'll see exactly what will change back before you restore.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg></span>
+            <h3>One font everywhere, or one per element</h3>
+            <p>Set each of the six elements separately, or use <strong>Set all six elements</strong> to give title bars, menus, dialogs, status bars, palette titles, and desktop icons the same font and size in one step.</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg></span>
+            <h3>Drafts, themes, and keyboard control</h3>
+            <p>Nothing changes until you click <strong>Apply changes</strong>, and the app asks before closing with unapplied edits. Light and dark themes follow your Windows setting automatically, and everything works from the keyboard.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Screenshots -->
+    <section class="section" id="screenshots" aria-labelledby="screenshots-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Screenshots</p>
+          <h2 id="screenshots-title">See how it looks before you install it</h2>
+          <p class="section-lead">A clean interface that follows your Windows theme, with side-by-side previews on every workspace.</p>
+        </header>
+
+        <div class="gallery">
+          <figure class="shot">
+            <picture>
+              <source type="image/avif" srcset="assets/screenshots/elements-preview-720.avif 720w, assets/screenshots/elements-preview-1440.avif 1440w" sizes="(min-width: 900px) 530px, 100vw">
+              <source type="image/webp" srcset="assets/screenshots/elements-preview-720.webp 720w, assets/screenshots/elements-preview-1440.webp 1440w" sizes="(min-width: 900px) 530px, 100vw">
+              <img src="assets/screenshots/elements-preview-1440.png" width="1440" height="910" loading="lazy" decoding="async" alt="Elements workspace in light mode, comparing the current title-bar font with a 16 pt Georgia preview">
+            </picture>
+            <figcaption><strong>Elements workspace, light theme.</strong> Compare the current title-bar font with a 16 pt Georgia preview before applying.</figcaption>
+          </figure>
+          <figure class="shot">
+            <picture>
+              <source type="image/avif" srcset="assets/screenshots/system-ui-dark-720.avif 720w, assets/screenshots/system-ui-dark-1440.avif 1440w" sizes="(min-width: 900px) 530px, 100vw">
+              <source type="image/webp" srcset="assets/screenshots/system-ui-dark-720.webp 720w, assets/screenshots/system-ui-dark-1440.webp 1440w" sizes="(min-width: 900px) 530px, 100vw">
+              <img src="assets/screenshots/system-ui-dark-1440.png" width="1440" height="910" loading="lazy" decoding="async" alt="System UI workspace in dark mode, comparing Segoe UI with a staged Consolas preview in File Explorer">
+            </picture>
+            <figcaption><strong>System UI workspace, dark theme.</strong> Stage a Consolas substitution for Segoe UI and preview it in File Explorer.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manual registry editing vs. the app -->
+    <section class="section section-alt" id="manual" aria-labelledby="manual-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">By hand vs. Windows Font Changer</p>
+          <h2 id="manual-title">Change the Windows font without the Registry Editor</h2>
+          <p class="section-lead">Windows 11 and Windows 10 have no font setting for the system interface. Doing it by hand means editing the registry and classic font metrics — and remembering every original value. Windows Font Changer handles the same settings with a preview, a backup, and an undo.</p>
+        </header>
+
+        <section class="table-wrap" aria-label="Table: manual editing vs. Windows Font Changer" tabindex="0">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Task</th>
+                <th scope="col" class="col-app">Windows Font Changer</th>
+                <th scope="col">Doing it by hand</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Change title bar, menu, dialog, status bar, and desktop icon fonts</th>
+                <td class="col-app">Pick from installed fonts with point sizes from 6 to 72 pt</td>
+                <td>Edit binary font values under <code>HKCU\Control Panel\Desktop\WindowMetrics</code> in the Registry Editor</td>
+              </tr>
+              <tr>
+                <th scope="row">See the result before applying</th>
+                <td class="col-app">Current and Preview side by side for every element</td>
+                <td>No preview — you find out after applying</td>
+              </tr>
+              <tr>
+                <th scope="row">Change the File Explorer and system UI font</th>
+                <td class="col-app">The System UI tab does it and explains the impact first</td>
+                <td>Clear the Segoe UI entries under <code>HKLM\…\Fonts</code>, set the Segoe UI substitute, then sign out</td>
+              </tr>
+              <tr>
+                <th scope="row">Find and install new fonts</th>
+                <td class="col-app">Browse Google Fonts and install per account, no admin needed</td>
+                <td>Download from a font site, then install through File Explorer or Control Panel</td>
+              </tr>
+              <tr>
+                <th scope="row">Get back to your original fonts</th>
+                <td class="col-app">One-click restore from the automatic backup or a named snapshot</td>
+                <td>Restore values from memory or a manual registry export</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel">
+          <div class="download-main">
+            <p class="eyebrow">Download</p>
+            <h2 id="download-title">Download Windows Font Changer</h2>
+            <p class="download-lead">Change the font in Windows 11 or Windows 10 in about two minutes. Free, open source, and easy to undo.</p>
+            <div class="cta-row">
+              <a class="btn btn-primary btn-lg" href="https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                Download Windows Font Changer.exe
+              </a>
+              <a class="btn btn-secondary btn-lg" href="https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows-Font-Changer.zip">
+                <svg class="icon icon-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                Source code (ZIP)
+              </a>
+            </div>
+            <p class="download-links"><a href="https://github.com/Friel37/Windows-Font-Changer/releases">All releases</a> · <a href="https://github.com/Friel37/Windows-Font-Changer/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Friel37/Windows-Font-Changer">GitHub repository</a></p>
+          </div>
+
+          <dl class="spec-list">
+            <div><dt>Version</dt><dd>1.1.0</dd></div>
+            <div><dt>System</dt><dd>Windows 10 and Windows 11 (64-bit)</dd></div>
+            <div><dt>Size</dt><dd>One .exe, about 15 MB</dd></div>
+            <div><dt>License</dt><dd>MIT — free and open source</dd></div>
+            <div><dt>Backups</dt><dd><code>%LOCALAPPDATA%\Windows Font Changer\</code></dd></div>
+          </dl>
+
+          <div class="help-notes">
+            <div class="help-note">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+              <div>
+                <h3>Windows says it protected your PC?</h3>
+                <p>Some downloaded apps trigger a SmartScreen warning the first time they run. Click <strong>More info</strong> → <strong>Run anyway</strong>.</p>
+              </div>
+            </div>
+            <div class="help-note">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              <div>
+                <h3>Missing VCRUNTIME140.dll?</h3>
+                <p>Install the free <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ Redistributable (x64)</a> and run the app again.</p>
+              </div>
+            </div>
+            <div class="help-note">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+              <div>
+                <h3>Changing the System UI font?</h3>
+                <p>Consider creating a Windows System Restore point first. Your original fonts are backed up automatically the first time the app runs.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-faq" id="faq" aria-labelledby="faq-title">
+      <div class="container container-narrow">
+        <header class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Frequently asked questions about changing the font in Windows</h2>
+        </header>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>
+              <h3>How do I change the font in Windows 11?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Download and run Windows Font Changer, choose an element such as title bars, menus, or desktop icons, pick a font family and point size, compare the Current and Preview panes, and click Apply changes. To change the font in File Explorer as well, open the System UI tab. Most element changes take effect right away; System UI changes need administrator access and a sign-out or restart.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>How do I change the font in Windows 10?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>The same way as in Windows 11. Windows Font Changer runs on both Windows 10 and Windows 11 and can change the title bar, palette title, menu, message box, status bar, and desktop icon fonts, plus the system UI font used by File Explorer.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Why is there no font option in Windows Settings?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Windows 11 and Windows 10 let you install fonts and change text size, but Settings has no option to change the system font. The classic per-element font settings are not exposed in the modern Settings app, so changing them means using the classic Windows font APIs or editing the registry. Windows Font Changer gives you a simple window for those settings.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Can I change the Windows font without editing the registry?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Yes. The six element fonts — title bars, palette titles, menus, message boxes, status bars, and desktop icons — are changed through Windows' own font settings and do not require the Registry Editor. The optional System UI change for File Explorer updates the Segoe UI font substitution, which the app handles and backs up for you.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>How do I change the desktop icon font in Windows?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Open Windows Font Changer, select Desktop icons under Windows elements, choose a font family and point size, check the preview, and click Apply changes. The labels under your desktop icons switch to the new font.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>How do I change the File Explorer font in Windows 11?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Open the System UI tab, choose a replacement for Segoe UI, review the File Explorer preview, and apply the change. Replacing the system UI font is machine-wide: it requires administrator access, and you need to sign out or restart Windows to see the full effect. Modern apps that draw their own interface may keep their own fonts.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Will changing the Windows font change every app?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Not every app. Classic desktop apps, window title bars, menus, message boxes, status bars, and desktop icons use these settings and change right away. Modern apps — including Settings, the Start menu, and many Microsoft Store apps — use their own fonts and ignore them.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>How do I restore the default Windows font?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Open the Backup &amp; Restore tab and restore your original fonts. Windows Font Changer saves your original settings automatically the first time it runs, and you can also restore a named snapshot taken before you made changes. The app shows exactly what will change back before you restore.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Can I use Google Fonts to change the Windows font?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Yes. Choose Get Google Fonts in any font list, search the Google Fonts catalog, and download a family and style. The font installs for your Windows account only — no administrator access is needed — and then appears in the font picker like any other installed font. The catalog is cached locally, so it can still be browsed offline after the first load.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Is Windows Font Changer free and safe?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Windows Font Changer is free and open source under the MIT license, and the source code is on GitHub. It previews changes before applying them, keeps edits as drafts, and backs up your original fonts automatically. Before changing the System UI font, consider creating a Windows System Restore point for extra peace of mind.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Do I need administrator rights to change the Windows font?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Not for the six element fonts or for Google Fonts, which install for your account only. Changing the System UI font — File Explorer and classic shell text — is machine-wide and requires administrator access.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Which font should I choose for Windows?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Pick a complete text font that stays readable at small sizes on screen. Fonts such as Calibri, Tahoma, Verdana, and Georgia work well. Symbol, icon, and decorative fonts can make Windows hard to read.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>What is the default font in Windows 11?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>Segoe UI is the default system font in Windows 11 and Windows 10, and Windows 11 also uses Segoe UI Variable in its modern interface. If you want the default back after changing fonts, use Backup &amp; Restore in Windows Font Changer.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <h3>Do I need to install Windows Font Changer?</h3>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>No. It is a single Windows Font Changer.exe that runs when you double-click it. The first time it runs, it saves your original font settings to <code>%LOCALAPPDATA%\Windows Font Changer\</code> so you can always get back to them. If Windows shows a SmartScreen warning, click More info, then Run anyway.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <img src="assets/icon-96.png" width="32" height="32" alt="">
+          <span>Windows Font Changer</span>
+        </a>
+        <p>Change the font in Windows 11 and Windows 10 for title bars, menus, message boxes, status bars, desktop icons, and File Explorer. Free and open source.</p>
+      </div>
+
+      <nav aria-label="Page sections">
+        <h2 class="footer-title">On this page</h2>
+        <ul role="list">
+          <li><a href="#how-to">How to change the font in Windows</a></li>
+          <li><a href="#elements">What you can change</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#screenshots">Screenshots</a></li>
+          <li><a href="#manual">Manual editing vs. the app</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-labelledby="footer-project-title">
+        <h2 class="footer-title" id="footer-project-title">Project</h2>
+        <ul role="list">
+          <li><a href="https://github.com/Friel37/Windows-Font-Changer">GitHub repository</a></li>
+          <li><a href="https://github.com/Friel37/Windows-Font-Changer/releases">Releases</a></li>
+          <li><a href="https://github.com/Friel37/Windows-Font-Changer/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/Friel37/Windows-Font-Changer/issues">Report an issue</a></li>
+          <li><a href="https://opensource.org/license/mit">MIT License</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class="footer-title">App</h2>
+        <ul class="footer-facts" role="list">
+          <li>Version 1.1.0</li>
+          <li>Windows 10 &amp; 11 (64-bit)</li>
+          <li>Single .exe, about 15 MB</li>
+          <li><a href="https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe">Download Windows Font Changer</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>© 2026 Windows Font Changer · Free and open source under the <a href="https://opensource.org/license/mit">MIT License</a>.</p>
+      <p>Windows is a trademark of Microsoft Corporation. Windows Font Changer is an independent open-source project and is not affiliated with or endorsed by Microsoft.</p>
+    </div>
+  </footer>
+</body>
+</html>

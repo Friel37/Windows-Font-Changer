@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://windowsfontchanger.com/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://windowsfontchanger.com/assets/og-image.png</image:loc>
+      <image:title>Windows Font Changer: change the font in Windows 11 and Windows 10</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windowsfontchanger.com/assets/screenshots/elements-preview-1440.png</image:loc>
+      <image:title>Elements workspace in light mode comparing the current title bar font with a 16 pt Georgia preview</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windowsfontchanger.com/assets/screenshots/system-ui-dark-1440.png</image:loc>
+      <image:title>System UI workspace in dark mode comparing Segoe UI with a staged Consolas preview in File Explorer</image:title>
+    </image:image>
+  </url>
+</urlset>

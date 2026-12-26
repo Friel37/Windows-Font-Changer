@@ -1,0 +1,43 @@
+# Windows Font Changer
+
+> Windows Font Changer is a free, open-source Windows 10 and Windows 11 app that changes the fonts Windows uses for title bars, palette titles, menus, message boxes, status bars, desktop icons, and the System UI (File Explorer and classic shell text). Every change shows a side-by-side Current and Preview first; original fonts are backed up automatically and can be restored in a click.
+
+Key facts:
+
+- Platform: Windows 10 and Windows 11, 64-bit.
+- Price and license: free, open source, MIT license.
+- Distribution: a single Windows Font Changer.exe (about 15 MB) from GitHub Releases; nothing to install.
+- Element fonts (title bars, palette titles, menus, message boxes, status bars, desktop icons): no administrator access needed; point sizes 6 to 72 pt.
+- System UI font (replaces Segoe UI for File Explorer and classic shell text): optional, machine-wide, requires administrator access and a sign-out or restart.
+- Google Fonts: search and download families and styles inside the app; installed per Windows account without administrator access.
+- Backup: original fonts are saved automatically to %LOCALAPPDATA%\Windows Font Changer\ the first time the app runs; named snapshots can be saved and restored.
+- Modern apps (Settings, Start menu, many Microsoft Store apps) use their own fonts and are not changed.
+- Windows Settings has no option to change the system font; Windows Font Changer exposes the classic per-element font settings.
+
+## Links
+
+- [Website](https://windowsfontchanger.com/)
+- [Download Windows Font Changer.exe](https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows.Font.Changer.exe)
+- [Source code (ZIP)](https://github.com/Friel37/Windows-Font-Changer/releases/latest/download/Windows-Font-Changer.zip)
+- [GitHub repository](https://github.com/Friel37/Windows-Font-Changer)
+- [Changelog](https://github.com/Friel37/Windows-Font-Changer/blob/main/CHANGELOG.md)
+- [All releases](https://github.com/Friel37/Windows-Font-Changer/releases)
+
+## Page sections
+
+- [How to change the font in Windows 11 or 10](https://windowsfontchanger.com/#how-to): three steps — download and run the app, pick a font and compare the preview, click Apply changes.
+- [What you can change](https://windowsfontchanger.com/#elements): the seven font elements and whether administrator access is required.
+- [Features](https://windowsfontchanger.com/#features): previews, Google Fonts, File Explorer font, backups and snapshots, per-element or all-at-once changes, drafts and themes.
+- [Screenshots](https://windowsfontchanger.com/#screenshots)
+- [Manual registry editing vs. Windows Font Changer](https://windowsfontchanger.com/#manual)
+- [Download](https://windowsfontchanger.com/#download)
+- [FAQ](https://windowsfontchanger.com/#faq)
+
+## Frequently asked questions
+
+- How do I change the font in Windows 11? Download and run Windows Font Changer, choose an element, pick a font family and point size, compare Current and Preview, and click Apply changes. Use the System UI tab for File Explorer (administrator access plus sign-out or restart).
+- How do I change the font in Windows 10? The same way; the app runs on Windows 10 and Windows 11.
+- Why is there no font option in Windows Settings? Settings has no system-font option; Windows Font Changer exposes the classic per-element font settings.
+- Can I change the Windows font without editing the registry? Yes for the six element fonts. System UI changes update the Segoe UI font substitution, which the app handles and backs up.
+- How do I restore the default Windows font? Use Backup & Restore in the app; original fonts are saved automatically the first time it runs.
+- Is it free and safe? Free, open source (MIT), with previews, drafts, and automatic backups.
