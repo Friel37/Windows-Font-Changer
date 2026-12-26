@@ -1,13 +1,14 @@
 # Windows Font Changer website (`site/`)
 
-A one-page static marketing site for the app. No build step, no runtime JavaScript, no
-third-party requests: upload the folder and it works.
+A one-page static marketing site for the app. No build step and no runtime framework: the
+folder is served as-is. The only JavaScript on the page is the Google Analytics tag, and the
+page renders completely without it.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| `index.html` | The whole page: meta/Open Graph tags, JSON-LD (`WebSite`, `SoftwareApplication`, `HowTo`, `FAQPage`), and all content |
+| `index.html` | The whole page: Google Analytics tag (`G-X6SQ55V3T5`), meta/Open Graph tags, JSON-LD (`WebSite`, `SoftwareApplication`, `HowTo`, `FAQPage`), and all content |
 | `styles.css` | Design tokens, light/dark themes, layout, components |
 | `assets/screenshots/` | AVIF, WebP, and PNG versions of `docs/screenshots/*.png` at 720 and 1440 px |
 | `assets/og-image.png` | 1200×630 social sharing card |
@@ -101,9 +102,13 @@ Long-tail questions live in the FAQ `<details>` elements. The same text is mirro
   regenerates everything from `docs/screenshots/` and `windows-font-changer.ico`. The font
   argument (downloadable from <https://github.com/google/fonts/tree/main/ofl/plusjakartasans>)
   is only used to draw the social card text.
+- **Analytics:** the page loads Google Analytics 4 with measurement ID `G-X6SQ55V3T5` via
+  gtag.js in `index.html`. `check_site.py` fails if any other script is added. To change the ID,
+  update both occurrences in `index.html` and `GA_ID` in `tools/check_site.py`.
 - **Checks:** `python site/tools/check_site.py` verifies title/description lengths, required
   meta tags, a single H1 with no heading skips, in-page anchors, local assets, image `alt` and
-  dimensions, zero executable scripts, sitemap/robots consistency, and FAQ schema parity.
+  dimensions, that the only script is the Google Analytics tag, sitemap/robots consistency,
+  and FAQ schema parity.
 
 ## Design system
 
@@ -120,7 +125,8 @@ screenshots look like one product:
 - **Type:** self-hosted Plus Jakarta Sans (variable 400–800), preloaded, `font-display: swap`;
   fallback is Segoe UI / system-ui.
 - **Motion:** 180 ms hover/focus transitions only, all disabled under
-  `prefers-reduced-motion`; content is fully visible without JavaScript (zero JS on the page).
+  `prefers-reduced-motion`; content is fully visible without JavaScript (the only script is the
+  Google Analytics tag).
 - **Accessibility:** skip link, 44 px minimum targets, visible 3 px focus rings, sticky header
   offset via `scroll-padding-top`, native `<details>` FAQ, scrollable tables exposed as
   labelled regions, `role="list"` on lists without markers for Safari/VoiceOver.

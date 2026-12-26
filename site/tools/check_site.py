@@ -19,6 +19,7 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1]
 HTML_FILE = SITE / "index.html"
+GA_ID = "G-X6SQ55V3T5"
 problems: list[str] = []
 
 
@@ -182,9 +183,26 @@ def main() -> int:
         check(q["name"] == visible_q, f"FAQ question mismatch: {q['name']!r} vs {visible_q!r}")
         check(q["acceptedAnswer"]["text"] == visible_a, f"FAQ answer mismatch for: {visible_q!r}")
 
-    # Inline scripts should only be JSON-LD (zero runtime JS).
-    for attrs, _ in p.scripts:
-        check(attrs.get("type") == "application/ld+json", "unexpected executable script tag")
+    # The only runtime JavaScript allowed is the Google Analytics (gtag.js) tag;
+    # everything else must be the JSON-LD data block.
+    ga_loader = 0
+    ga_inline: list[str] = []
+    for attrs, body in p.scripts:
+        if attrs.get("type") == "application/ld+json":
+            continue
+        if attrs.get("src"):
+            if attrs.get("src") == f"https://www.googletagmanager.com/gtag/js?id={GA_ID}":
+                check("async" in attrs, "Google Analytics loader should be async")
+                ga_loader += 1
+            else:
+                check(False, f"unexpected external script: {attrs.get('src')}")
+        else:
+            ga_inline.append(body)
+    check(ga_loader == 1, f"expected one Google Analytics loader for {GA_ID}, found {ga_loader}")
+    check(
+        len(ga_inline) == 1 and GA_ID in ga_inline[0] and "gtag('config'" in ga_inline[0],
+        "missing or malformed gtag config snippet",
+    )
 
     # Hidden details text: FAQ answers must not contain tags or markup.
     for visible_q, visible_a in p.faq:
